@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-aston-purple: #6B0FCC;
+  --color-aston-magenta: #CC00CC;
+  --color-aston-dark: #1A0533;
+  --color-aston-cyan: #56FFCB;
+  --color-aston-pink: #F072FF;
+  --color-aston-secondary-bg: #610064;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: white;
+  color: #0c0c0c;
+}
+
+:root {
+  --primary-bg: white;
+  --secondary-bg: #610064;
+  --type-heading: #0c0c0c;
+  --type-body: #7c7c7c;
+  --type-teaser-headings: #0c0c0c;
+  --secondary-accent: #56ffcb;
+  --primary-border: #fce7ff;
+  --button-primary-default-bg: #0c0c0c;
+  --button-primary-default-border: #0c0c0c;
+  --button-primary-default-text: white;
+  --heading-font: 'Inter', system-ui, sans-serif;
+  --body-font: 'Inter', system-ui, sans-serif;
+  --other-font: 'Inter', system-ui, sans-serif;
+  --heading-weight: 600;
+  --body-weight: 400;
+  --other-cta: 500;
+  /* Fixed sizes (desktop reference from Figma 1280px frame) */
+  --font-size-6xl: 78px;
+  --font-size-5xl: 64px;
+  --font-size-4xl: 48px;
+  --font-size-2xl: 32px;
+  --font-size-xl: 28px;
+  --font-size-l: 24px;
+  --font-size-base-body: 20px;
+  --font-size-s: 16px;
+  --font-size-xs: 14px;
+  /* Fluid sizes — use these in components */
+  --fluid-heading-xl: clamp(28px, 4vw, 48px);     /* section headings */
+  --fluid-heading-l:  clamp(22px, 3vw, 36px);     /* sub-headings */
+  --fluid-heading-m:  clamp(18px, 2.5vw, 23px);   /* card headings */
+  --fluid-heading-s:  clamp(15px, 1.6vw, 18px);   /* teaser/small headings */
+  --fluid-stat:       clamp(36px, 6vw, 78px);      /* stat numbers */
+  --spacing-padding-viewport-width: 1280px;
+  --spacing-padding-slice-margin: 100px;
+  --spacing-padding-global-margin: 20px;
+  --spacing-padding-gap-between-headings: 60px;
+  --spacing-padding-gutters: 30px 20px;
+  --spacing-scale-6xl: 196px;
+  --spacing-scale-m: 30px;
+  --spacing-scale-base: 20px;
+  --spacing-scale-sm: 15px;
+  --spacing-scale-xs: 10px;
+  --spacing-scale-2xs: 5px;
+  --borders-border-line: 2px;
+  --Spacing-xl: 60px;
+}
