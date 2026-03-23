@@ -1,9 +1,13 @@
+import { useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { gsap } from 'gsap'
 
-const imgArrowRight = '/assets/1d3b4d611adf710f931ecb0e25cad0e0a4346252.svg'
-const imgSearchIcon = '/assets/ff3b807322ec947c6b4336aad99fafb4c8b929b8.svg'
-const imgMenuIcon   = '/assets/1a4afec274a84c7e92731acedc797886a9940049.svg'
+const imgArrowRight = '/assets/icons/arrow-right.svg'
+const imgSearchIcon = '/assets/icons/search.svg'
+const imgMenuIcon   = '/assets/icons/menu.svg'
 const imgDivider    = '/assets/9d1bb5e98255b42c940db7eae32b2d4fec7ea2ad.svg'
+
+const iconStyle = { flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)', maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center' }
 
 const logoVectors = [
   ['c784f17b5cb26613d9a2ef5843d910809848e7be', '0_66.43%_45.49%_2.98%'],
@@ -28,7 +32,7 @@ const logoVectors = [
 
 function Logo() {
   return (
-    <div style={{ height: '32px', width: '107px', position: 'relative', flexShrink: 0 }}>
+    <div style={{ height: 'var(--spacing-logo-height)', width: 'calc(var(--spacing-logo-height) * 3.33)', position: 'relative', flexShrink: 0 }}>
       {logoVectors.map(([hash, inset]) => (
         <div key={hash} style={{ position: 'absolute', inset: inset.replace(/_/g, ' ') }}>
           <img alt="" style={{ position: 'absolute', display: 'block', maxWidth: 'none', width: '100%', height: '100%', filter: 'brightness(0) invert(1)' }} src={`/assets/${hash}.svg`} />
@@ -39,6 +43,37 @@ function Logo() {
 }
 
 export default function Navbar() {
+  const buttonRef = useRef(null)
+  const flairRef  = useRef(null)
+
+  useEffect(() => {
+    const button = buttonRef.current
+    const flair  = flairRef.current
+    if (!button || !flair) return
+    gsap.set(flair, { scale: 0, transformOrigin: '0 0' })
+    const xSet = gsap.quickSetter(flair, 'xPercent')
+    const ySet = gsap.quickSetter(flair, 'yPercent')
+    function getXY(e) {
+      const { left, top, width, height } = button.getBoundingClientRect()
+      return {
+        x: gsap.utils.clamp(0, 100, gsap.utils.mapRange(0, width,  0, 100)(e.clientX - left)),
+        y: gsap.utils.clamp(0, 100, gsap.utils.mapRange(0, height, 0, 100)(e.clientY - top)),
+      }
+    }
+    function onEnter(e) { const { x, y } = getXY(e); xSet(x); ySet(y); gsap.to(flair, { scale: 1, duration: 0.55, ease: 'power2.out' }); button.style.setProperty('--_border', 'var(--btn-primary-hover-bg)') }
+    function onLeave(e) {
+      const { x, y } = getXY(e)
+      gsap.killTweensOf(flair)
+      gsap.to(flair, { xPercent: x > 90 ? x + 20 : x < 10 ? x - 20 : x, yPercent: y > 90 ? y + 20 : y < 10 ? y - 20 : y, scale: 0, duration: 0.45, ease: 'power2.out' })
+      button.style.removeProperty('--_border')
+    }
+    function onMove(e) { const { x, y } = getXY(e); gsap.to(flair, { xPercent: x, yPercent: y, duration: 0.55, ease: 'power2' }) }
+    button.addEventListener('mouseenter', onEnter)
+    button.addEventListener('mouseleave', onLeave)
+    button.addEventListener('mousemove',  onMove)
+    return () => { button.removeEventListener('mouseenter', onEnter); button.removeEventListener('mouseleave', onLeave); button.removeEventListener('mousemove', onMove) }
+  }, [])
+
   return (
     <motion.nav
       initial={{ opacity: 0 }}
@@ -52,60 +87,84 @@ export default function Navbar() {
       <div style={{
         maxWidth: '1440px', width: '100%',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '16px 20px',
+        padding: 'var(--spacing-base) var(--spacing-gutters)',
       }}>
-      <a href="/" style={{ textDecoration: 'none' }}><Logo /></a>
+        <a href="/" style={{ textDecoration: 'none' }}><Logo /></a>
 
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: '16px', height: '48px',
-        backdropFilter: 'blur(35px)', background: 'rgba(0,0,0,0.5)',
-        paddingLeft: '8px', paddingRight: '16px',
-      }}>
-        {/* CTA — magenta border, px-12px py-16px overflow-clip */}
-        <button style={{
-          display: 'flex', alignItems: 'center', gap: '8px',
-          height: '100%', padding: '16px 12px',
-          border: '2px solid #f072ff', background: 'transparent',
-          cursor: 'pointer', overflow: 'hidden', flexShrink: 0,
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 'var(--spacing-base)',
+          backdropFilter: 'blur(35px)', background: 'rgba(0,0,0,0.5)',
+          paddingTop: 'var(--spacing-xs)', paddingBottom: 'var(--spacing-xs)',
+          paddingLeft: 'var(--spacing-xs)', paddingRight: 'var(--spacing-base)',
         }}>
-          <span style={{ fontSize: '14px', fontWeight: 500, color: 'white', whiteSpace: 'nowrap', lineHeight: 1.2 }}>Pre-register for clearing</span>
-          <div style={{ width: '16px', height: '16px', position: 'relative', flexShrink: 0 }}>
-            <div style={{ position: 'absolute', inset: '20.83% 8.33%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '14px', height: '20px', transform: 'rotate(90deg)' }}>
-                <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgArrowRight} />
-              </div>
+          {/* CTA — secondary button style, icons are white (inverted) on dark backdrop */}
+          <motion.button
+            ref={buttonRef}
+            whileHover="hover"
+            style={{
+              position: 'relative', overflow: 'hidden',
+              display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)',
+              padding: 'var(--spacing-xs) var(--spacing-base)',
+              background: 'transparent',
+              border: 'var(--borders-border-line) solid var(--_border, var(--btn-secondary-border))',
+              cursor: 'pointer', flexShrink: 0,
+            }}
+          >
+            {/* Shard flair */}
+            <div ref={flairRef} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+              <div style={{
+                position: 'absolute', left: 0, top: 0,
+                width: '400%', aspectRatio: '1',
+                transform: 'translate(-50%, -50%)',
+                clipPath: 'polygon(0% 0%, 100% 20%, 70% 100%)',
+                background: 'var(--btn-primary-hover-bg)',
+              }} />
             </div>
-          </div>
-        </button>
-
-        {/* Search + Menu group — gap-12px between them */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', height: '100%' }}>
-          {/* Search — 66px wide */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '66px', cursor: 'pointer' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'white', lineHeight: 1.2, whiteSpace: 'nowrap' }}>Search</span>
-            <div style={{ width: '16px', height: '16px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
-              <div style={{ position: 'absolute', inset: '12.5%' }}>
-                <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgSearchIcon} />
-              </div>
+            <span style={{ position: 'relative', zIndex: 1, fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-secondary-text)', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
+              Pre-register for clearing
+            </span>
+            <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+              <motion.div
+                variants={{ hidden: { x: 0 }, visible: { x: 0 }, hover: { x: '110%' } }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-secondary-icon)' }}
+              />
+              <motion.div
+                variants={{ hidden: { x: '-110%' }, visible: { x: '-110%' }, hover: { x: '0%' } }}
+                initial={{ x: '-110%' }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }}
+              />
             </div>
-          </div>
+          </motion.button>
 
-          {/* Divider — vertical line SVG rotated */}
-          <div style={{ width: '1px', height: '18px', overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
-            <img alt="" style={{ position: 'absolute', top: '-2px', left: '-15px', width: '32px', height: 'calc(100% + 4px)' }} src={imgDivider} />
-          </div>
+          {/* Search + Menu group */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-sm)', height: '100%' }}>
 
-          {/* Menu — 57px wide */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '57px', cursor: 'pointer' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'white', lineHeight: 1.2, whiteSpace: 'nowrap' }}>Menu</span>
-            <div style={{ width: '16px', height: '16px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
-              <div style={{ position: 'absolute', bottom: '25%', left: '12.5%', right: '12.5%', top: '25%' }}>
-                <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgMenuIcon} />
+            {/* Search */}
+            <motion.div whileHover="hover" style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)', cursor: 'pointer', position: 'relative', paddingTop: 'var(--spacing-xs)', paddingBottom: 'var(--spacing-xs)' }}>
+              <span style={{ fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-secondary-text)', lineHeight: 1.2, whiteSpace: 'nowrap' }}>Search</span>
+              <div style={{ position: 'relative', overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+                <motion.div variants={{ hover: { y: '-110%' } }} initial={{ y: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgSearchIcon})`, WebkitMaskImage: `url(${imgSearchIcon})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-secondary-icon)' }} />
+                <motion.div variants={{ hover: { y: '0%' } }} initial={{ y: '110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgSearchIcon})`, WebkitMaskImage: `url(${imgSearchIcon})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-secondary-icon)' }} />
               </div>
-            </div>
+              <motion.div variants={{ hover: { scaleX: 1 } }} initial={{ scaleX: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', background: 'var(--btn-text-link-underline)', transformOrigin: 'left' }} />
+            </motion.div>
+
+            {/* Divider */}
+            <div style={{ width: '1px', height: '18px', background: 'var(--btn-secondary-border)', flexShrink: 0 }} />
+
+            {/* Menu */}
+            <motion.div whileHover="hover" style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)', cursor: 'pointer', position: 'relative', paddingTop: 'var(--spacing-xs)', paddingBottom: 'var(--spacing-xs)' }}>
+              <span style={{ fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-secondary-text)', lineHeight: 1.2, whiteSpace: 'nowrap' }}>Menu</span>
+              <div style={{ position: 'relative', overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+                <motion.div variants={{ hover: { y: '-110%' } }} initial={{ y: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgMenuIcon})`, WebkitMaskImage: `url(${imgMenuIcon})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-secondary-icon)' }} />
+                <motion.div variants={{ hover: { y: '0%' } }} initial={{ y: '110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgMenuIcon})`, WebkitMaskImage: `url(${imgMenuIcon})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-secondary-icon)' }} />
+              </div>
+              <motion.div variants={{ hover: { scaleX: 1 } }} initial={{ scaleX: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', background: 'var(--btn-text-link-underline)', transformOrigin: 'left' }} />
+            </motion.div>
           </div>
         </div>
-      </div>
       </div>
     </motion.nav>
   )

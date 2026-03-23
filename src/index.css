@@ -1,14 +1,5 @@
 @import "tailwindcss";
 
-@theme {
-  --color-aston-purple: #6B0FCC;
-  --color-aston-magenta: #CC00CC;
-  --color-aston-dark: #1A0533;
-  --color-aston-cyan: #56FFCB;
-  --color-aston-pink: #F072FF;
-  --color-aston-secondary-bg: #610064;
-}
-
 * {
   margin: 0;
   padding: 0;
@@ -16,56 +7,388 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Aktiv Grotesk', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  background: white;
-  color: #0c0c0c;
+  background: #0c0c0c;
+  color: #efefef;
 }
 
 :root {
-  --primary-bg: white;
-  --secondary-bg: #610064;
-  --type-heading: #0c0c0c;
-  --type-body: #7c7c7c;
-  --type-teaser-headings: #0c0c0c;
-  --secondary-accent: #56ffcb;
-  --primary-border: #fce7ff;
-  --button-primary-default-bg: #0c0c0c;
-  --button-primary-default-border: #0c0c0c;
-  --button-primary-default-text: white;
-  --heading-font: 'Inter', system-ui, sans-serif;
-  --body-font: 'Inter', system-ui, sans-serif;
-  --other-font: 'Inter', system-ui, sans-serif;
+  /* ════════════════════════════════════════
+     BLACK THEME (default — dark sections)
+     Hero, CTA, Navbar, Footer
+     ════════════════════════════════════════ */
+
+  /* ── Surface ── */
+  --primary-bg:              #0c0c0c;
+  --secondary-bg:            #3d3d3d;
+  --neutral:                 #ffffff;
+  --primary-accent:          #27e0ac;
+  --teaser-meta:             #27e0ac;  /* same across all themes */
+
+  --primary-border:          #3d3d3d;
+  --secondary-border:        #0c0c0c;
+
+  /* ── Typography ── */
+  --type-heading:            #ffffff;
+  --type-body:               #efefef;
+  --type-teaser-headings:    #ffffff;
+  --type-meta-headings:      #ffffff;
+
+  /* ── Button — Primary ── */
+  --btn-primary-bg:          #ffffff;
+  --btn-primary-border:      #ffffff;
+  --btn-primary-text:        #0c0c0c;
+  --btn-primary-icon:        #ad14b7;
+  --btn-primary-hover-bg:    #ad14b7;  /* same across all themes */
+
+  /* ── Button — Secondary ── */
+  --btn-secondary-bg:        #0c0c0c;
+  --btn-secondary-border:    #f072ff;
+  --btn-secondary-text:      #ffffff;
+  --btn-secondary-icon:      #f072ff;
+
+  /* ── Button — Text link ── */
+  --btn-text-link-text:      #ffffff;
+  --btn-text-link-underline: #f072ff;
+
+  /* ── Button — Text input ── */
+  --btn-text-input-bg:       #3d3d3d;
+  --btn-text-input-border:   #f072ff;
+  --btn-text-input-text:     #ffffff;
+  --btn-text-input-icon:     #f072ff;
+
+  /* ── Button — Tags ── */
+  --btn-tags-text:           #0c0c0c;
+
+  /* ── Typography ── */
+  --heading-font:   'Aktiv Grotesk', system-ui, sans-serif;
+  --body-font:      'Aktiv Grotesk', system-ui, sans-serif;
+  --other-font:     'Aktiv Grotesk', system-ui, sans-serif;
   --heading-weight: 600;
-  --body-weight: 400;
-  --other-cta: 500;
-  /* Fixed sizes (desktop reference from Figma 1280px frame) */
-  --font-size-6xl: 78px;
-  --font-size-5xl: 64px;
-  --font-size-4xl: 48px;
-  --font-size-2xl: 32px;
-  --font-size-xl: 28px;
-  --font-size-l: 24px;
-  --font-size-base-body: 20px;
-  --font-size-s: 16px;
-  --font-size-xs: 14px;
-  /* Fluid sizes — use these in components */
-  --fluid-heading-xl: clamp(28px, 4vw, 48px);     /* section headings */
-  --fluid-heading-l:  clamp(22px, 3vw, 36px);     /* sub-headings */
-  --fluid-heading-m:  clamp(18px, 2.5vw, 23px);   /* card headings */
-  --fluid-heading-s:  clamp(15px, 1.6vw, 18px);   /* teaser/small headings */
-  --fluid-stat:       clamp(36px, 6vw, 78px);      /* stat numbers */
-  --spacing-padding-viewport-width: 1280px;
-  --spacing-padding-slice-margin: 100px;
-  --spacing-padding-global-margin: 20px;
-  --spacing-padding-gap-between-headings: 60px;
-  --spacing-padding-gutters: 30px 20px;
-  --spacing-scale-6xl: 196px;
-  --spacing-scale-m: 30px;
-  --spacing-scale-base: 20px;
-  --spacing-scale-sm: 15px;
-  --spacing-scale-xs: 10px;
-  --spacing-scale-2xs: 5px;
-  --borders-border-line: 2px;
-  --Spacing-xl: 60px;
+  --body-weight:    400;
+  --other-cta:      500;
+
+  /* ── Borders ── */
+  --borders-border-line:     2px;
+  --borders-molecule-button: 2px;
+  --borders-marker:          5px;
+  --corner-radius-button:    0;
+
+  /* ── Image sizes ── */
+  --image-hero-height:       1080px;
+
+  /* Fluid type scale — clamp(320px value, linear interpolation, 1920px value)
+     Base: 16px @ 320px (×1.125 scale) → 22px @ 1920px (×1.25 scale)        */
+  --font-size-2xs:       clamp(11px, 10.8px + 0.063vw, 12px);
+  --font-size-xs:        clamp(13px, 12.6px + 0.125vw, 15px);
+  --font-size-s:         clamp(14px, 13.2px + 0.25vw,  18px);
+  --font-size-base:      clamp(16px, 14.8px + 0.375vw, 22px);
+  --font-size-l:         clamp(18px, 16px   + 0.625vw, 28px);   /* H5 */
+  --font-size-2xl:       clamp(23px, 19px   + 1.25vw,  43px);   /* H3 */
+  --font-size-4xl:       clamp(29px, 21.4px + 2.38vw,  67px);   /* H2 */
+  --font-size-5xl:       clamp(32px, 21.6px + 3.24vw,  84px);   /* H1 sm */
+  --font-size-6xl:       clamp(36px, 22.2px + 4.31vw, 105px);   /* H1 lg */
+  /* Fluid spacing scale — clamp(320px value, interpolation, 1920px value) */
+  --spacing-2xs:              clamp(4px,   3.6px  + 0.125vw,  6px);
+  --spacing-xs:               clamp(8px,   7.4px  + 0.1875vw, 11px);
+  --spacing-sm:               clamp(12px,  11px   + 0.3125vw, 17px);
+  --spacing-base:             clamp(16px,  14.8px + 0.375vw,  22px);
+  --spacing-m:                clamp(24px,  22.2px + 0.5625vw, 33px);
+  --spacing-l:                clamp(32px,  29.6px + 0.75vw,   44px);
+  --spacing-xl:               clamp(48px,  44.4px + 1.125vw,  66px);
+  --spacing-global-margin:    clamp(16px, -28.8px + 14vw,    240px);
+  --spacing-gutters:          clamp(16px,  14.8px + 0.375vw,  22px);
+  --spacing-slice-margin:     clamp(80px,  74px   + 1.875vw, 110px);
+  --spacing-heading-gap:      clamp(48px,  44.4px + 1.125vw,  66px);
+  --spacing-logo-height:      clamp(32px,  25.2px + 2.125vw,  66px);
+  /* Column layout widths at 1920px (full width at 320px)
+     Formula: (cols × 99.83px) + ((cols-1) × 22px gutter)    */
+  --spacing-column-layouts-12-4-4-4:  465px;   /* 4 cols  */
+  --spacing-column-layouts-12-6-4-4:  465px;   /* 4 cols  */
+  --spacing-column-layouts-12-12-4-4: 465px;   /* 4 cols  */
+  --spacing-column-layouts-12-6-3-3:  343px;   /* 3 cols  */
+  --spacing-column-layouts-12-6-6-6:  709px;   /* 6 cols  */
+  --spacing-column-layouts-12-12-6-6: 709px;   /* 6 cols  */
+  --spacing-column-layouts-12-6-7-7:  831px;   /* 7 cols  */
+  --spacing-column-layouts-12-8-8-8:  953px;   /* 8 cols  */
+  --spacing-column-layouts-12-12-8-8: 953px;   /* 8 cols  */
+  --spacing-6xl:              220px;   /* Spacing/Scale/6xl  — no 320px equivalent */
+  --spacing-10xl:             660px;   /* Spacing/Scale/10xl — no 320px equivalent */
+}
+
+/* ════════════════════════════════════════
+   WHITE THEME — TeasersSlice, StatsSlice, EventsSlice
+   ════════════════════════════════════════ */
+[data-theme="white"] {
+  --primary-bg:           #ffffff;
+  --secondary-bg:         #fdf9f7;
+  --teaser-hover:         #fdf9f7;
+  --neutral:              #0c0c0c;
+  --primary-accent:       #ad14b7;
+  --primary-border:       #ffead7;
+  --secondary-border:     #ffead7;
+  --type-heading:         #0c0c0c;
+  --type-body:            #5d5d5d;
+  --type-teaser-headings: #0c0c0c;
+  --type-meta-headings:   #0c0c0c;
+  --btn-primary-bg:       #0c0c0c;
+  --btn-primary-border:   #0c0c0c;
+  --btn-primary-text:     #ffffff;
+  --btn-primary-icon:     #f072ff;
+  --btn-secondary-bg:     #ffffff;
+  --btn-secondary-border: #0c0c0c;
+  --btn-secondary-text:   #0c0c0c;
+  --btn-secondary-icon:   #ad14b7;
+  --btn-text-link-text:      #0c0c0c;
+  --btn-text-link-underline: #ad14b7;
+  --btn-text-input-bg:    #fdf9f7;
+  --btn-text-input-border:#0c0c0c;
+  --btn-text-input-text:  #0c0c0c;
+  --btn-text-input-icon:  #ad14b7;
+}
+
+/* ════════════════════════════════════════
+   ORANGE THEME — NewsFeedSlice
+   ════════════════════════════════════════ */
+[data-theme="orange"] {
+  --primary-bg:           #fdf9f7;
+  --secondary-bg:         #ffead7;
+  --neutral:              #0c0c0c;
+  --primary-accent:       #ad14b7;
+  --primary-border:       #ffead7;
+  --secondary-border:     #fdf9f7;
+  --type-heading:         #0c0c0c;
+  --type-body:            #5d5d5d;
+  --type-teaser-headings: #0c0c0c;
+  --type-meta-headings:   #0c0c0c;
+  --btn-primary-bg:       #0c0c0c;
+  --btn-primary-border:   #0c0c0c;
+  --btn-primary-text:     #ffffff;
+  --btn-primary-icon:     #f072ff;
+  --btn-secondary-bg:     #ffffff;
+  --btn-secondary-border: #0c0c0c;
+  --btn-secondary-text:   #0c0c0c;
+  --btn-secondary-icon:   #ad14b7;
+  --btn-text-link-text:      #0c0c0c;
+  --btn-text-link-underline: #ad14b7;
+  --btn-text-input-bg:    #fff4e9;
+  --btn-text-input-border:#0c0c0c;
+  --btn-text-input-text:  #0c0c0c;
+  --btn-text-input-icon:  #ad14b7;
+}
+
+/* ════════════════════════════════════════
+   PURPLE THEME — GlobalPartners
+   ════════════════════════════════════════ */
+[data-theme="purple"] {
+  --primary-bg:           #610064;
+  --secondary-bg:         #76157a;
+  --neutral:              #ffffff;
+  --primary-accent:       #f5a7ff;
+  --primary-border:       #76157a;
+  --secondary-border:     #63005d;
+  --type-heading:         #ffffff;
+  --type-body:            #fce7ff;
+  --type-teaser-headings: #ffffff;
+  --type-meta-headings:   #ffffff;
+  --btn-primary-bg:       #ffffff;
+  --btn-primary-border:   #ffffff;
+  --btn-primary-text:     #0c0c0c;
+  --btn-primary-icon:     #ad14b7;
+  --btn-secondary-bg:     #0c0c0c;
+  --btn-secondary-border: #ff94f2;
+  --btn-secondary-text:   #0c0c0c;
+  --btn-secondary-icon:   #f5a7ff;
+  --btn-text-link-text:      #ffffff;
+  --btn-text-link-underline: #f5a7ff;
+  --btn-text-input-bg:    #76157a;
+  --btn-text-input-border:#f5a7ff;
+  --btn-text-input-text:  #ffffff;
+  --btn-text-input-icon:  #f5a7ff;
+}
+
+/* ── CTA Slice — responsive layout ──
+   At 320px: video stacked above card, border-bottom on section
+   At 768px+: full-bleed video background, card + pause button at bottom */
+
+.cta-section {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-bottom: var(--borders-border-line) solid var(--secondary-border);
+}
+.cta-video-wrap {
+  position: relative;
+  aspect-ratio: 1280 / 630;
+  overflow: hidden;
+  flex-shrink: 0;
+  width: 100%;
+}
+.cta-video-wrap video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cta-pause-mobile {
+  position: absolute;
+  top: var(--spacing-base);
+  right: var(--spacing-base);
+}
+.cta-pause-desktop { display: none; }
+.cta-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+@media (min-width: 768px) {
+  .cta-section {
+    min-height: var(--spacing-10xl);
+    align-items: flex-end;
+    border-bottom: none;
+  }
+  .cta-video-wrap {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: unset;
+    width: 100%;
+    height: 100%;
+  }
+  .cta-pause-mobile { display: none; }
+  .cta-pause-desktop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cta-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+    padding: var(--spacing-6xl) var(--spacing-gutters) var(--spacing-xl);
+  }
+}
+
+/* ── Stats Slice — responsive row layout ──
+   At 320px: number stacked above description (flex-col)
+   At 768px+: number and description side by side (flex-row) */
+
+.stats-row {
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+.stats-desc {
+  padding-top: 0 !important;
+}
+
+@media (min-width: 768px) {
+  .stats-row {
+    flex-direction: row;
+    gap: var(--spacing-gutters);
+  }
+  .stats-desc {
+    padding-top: var(--spacing-sm) !important;
+  }
+}
+
+
+/* ── Find a course — field hover ── */
+.course-field {
+  border: var(--borders-border-line) solid transparent;
+  border-bottom-color: var(--btn-text-input-border);
+  transition: border-color 0.2s ease;
+}
+.course-field:hover {
+  border-color: var(--btn-text-input-border);
+}
+
+/* ── Teaser cards — mobile image visibility ──
+   At 320px: first 2 cards show image, cards 3+ collapse to text + top border */
+@media (max-width: 767px) {
+  .teaser-card:nth-child(n+3) .teaser-card-image {
+    display: none;
+  }
+  .teaser-card:nth-child(n+3) {
+    border-top: var(--borders-border-line) solid var(--primary-border);
+    padding-top: var(--spacing-base);
+  }
+}
+
+/* ── Footer columns — responsive ──
+   At 320px: stacked (1 col); 768px: 2 cols; 1280px+: 4 equal cols */
+
+.footer-col { width: 100%; }
+
+@media (min-width: 768px) {
+  .footer-col { flex: 0 0 calc(50% - var(--spacing-gutters) / 2); }
+}
+
+@media (min-width: 1280px) {
+  .footer-col { flex: 1; }
+}
+
+/* ── Responsive column width helpers ──
+   Breakpoints: 320px · 768px · 1280px · 1920px
+   Naming: col-{320}-{768}-{1280}-{1920} = column span out of 12 at each breakpoint.
+   Widths are fluid — derived from viewport percentage minus gap contributions,
+   using the already-fluid --spacing-gutters clamp (16px → 22px).
+
+   Formulas (G = --spacing-gutters):
+     N equal items per row  →  (100% - (N-1)×G) / N
+     Asymmetric 8+4 row     →  (100% - G) × fraction  */
+
+.col-12-4-4-4,
+.col-12-6-4-4,
+.col-12-12-4-4,
+.col-12-6-3-3,
+.col-12-3-3-3,
+.col-12-6-6-6,
+.col-12-12-6-6,
+.col-12-6-7-7,
+.col-12-8-8-8,
+.col-12-12-8-8,
+.col-12-12-9-9 { width: 100%; flex-shrink: 0; min-width: 0; }
+
+/* 768px — 6-col classes become 2-per-row */
+@media (min-width: 768px) {
+  .col-12-6-4-4  { width: calc(50% - var(--spacing-gutters) / 2); }
+  .col-12-6-3-3  { width: calc(50% - var(--spacing-gutters) / 2); }
+  .col-12-6-6-6  { width: calc(50% - var(--spacing-gutters) / 2); }
+  .col-12-6-7-7  { width: calc(50% - var(--spacing-gutters) / 2); }
+}
+
+/* 1280px — fluid column widths using calc() + gap */
+@media (min-width: 1280px) {
+  /* 3 equal items per row (4-col each): (100% - 2G) / 3 */
+  .col-12-4-4-4  { width: calc((100% - 2 * var(--spacing-gutters)) / 3); }
+  .col-12-6-4-4  { width: calc((100% - 2 * var(--spacing-gutters)) / 3); }
+
+  /* 4-col in asymmetric 8+4 row — 2 items, 1 gap: (100% - G) / 3 */
+  .col-12-12-4-4 { width: calc((100% - var(--spacing-gutters)) / 3); }
+
+  /* 4 equal items per row (3-col each): (100% - 3G) / 4 */
+  .col-12-6-3-3  { width: calc((100% - 3 * var(--spacing-gutters)) / 4); }
+
+  /* 2 equal items per row (6-col each): (100% - G) / 2 */
+  .col-12-6-6-6  { width: calc(50% - var(--spacing-gutters) / 2); }
+  .col-12-12-6-6 { width: calc(50% - var(--spacing-gutters) / 2); }
+
+  /* 7-col in 7+5 asymmetric row: (100% - G) × 7/12 */
+  .col-12-6-7-7  { width: calc((100% - var(--spacing-gutters)) * 7 / 12); }
+
+  /* 8-col in 8+4 asymmetric row: (100% - G) × 2/3 */
+  .col-12-8-8-8  { width: calc((100% - var(--spacing-gutters)) * 2 / 3); }
+  .col-12-12-8-8 { width: calc((100% - var(--spacing-gutters)) * 2 / 3); }
+
+  /* 9-col in 9+3 asymmetric row: (100% - G) × 3/4 */
+  .col-12-12-9-9 { width: calc((100% - var(--spacing-gutters)) * 3 / 4); }
+
+  /* 3-col in 9+3 asymmetric row: (100% - G) × 1/4 */
+  .col-12-3-3-3  { width: calc((100% - var(--spacing-gutters)) / 4); }
 }

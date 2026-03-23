@@ -1,12 +1,16 @@
+import { forwardRef } from 'react'
 import { motion } from 'framer-motion'
+import ScrambleHeading from './ScrambleHeading'
+import { useShardFlair, ShardFlair } from '../hooks/useShardFlair'
 
-const imgMapPin    = '/assets/7565ad124069420810224d0fdb3befcc1574eebb.svg'
-const imgMail      = '/assets/23ab4806285c1a8e3c89cbc32a05f4d4cc19e99a.svg'
-const imgPhone     = '/assets/0829ab429cdf158b4a079937c193c8cfbc88a4bb.svg'
-const imgFacebook  = '/assets/a274216067763b9500fbffd57e355b4a63794ec2.svg'
-const imgTwitter   = '/assets/18b3c85cd78614d16a94fe203b298fd8873cfd10.svg'
-const imgInstagram = '/assets/48fa02e6ebb8661c4db12b70d9cacef046fc7104.svg'
-const imgYoutube   = '/assets/97978e11980459f7a7f7fe968fcca6e38f521010.svg'
+const imgMapPin    = '/assets/icons/map-pin.svg'
+const imgMail      = '/assets/icons/mail.svg'
+const imgPhone     = '/assets/icons/phone.svg'
+const imgFacebook  = '/assets/icons/social/facebook.svg'
+const imgTwitter   = '/assets/icons/social/twitter.svg'
+const imgInstagram = '/assets/icons/social/instagram.svg'
+const imgYoutube   = '/assets/icons/social/youtube.svg'
+const imgLinkedIn  = '/assets/icons/social/linkedin.svg'
 const imgQAA       = '/assets/f82c9eecd6f2c62f94a64f772f0a8a2e70b087e9.png'
 const imgTEF       = '/assets/36edc377f1b3d1adc1b4e22ad3c76e540be744ec.png'
 const imgUniYear   = '/assets/df213639abad9ea9b37f6f2617ff16dcada9c285.png'
@@ -36,19 +40,27 @@ const logoVectors = [
 
 const quickLinks   = ['Current Students', 'Staff Login', 'Aston Schools']
 const supportLinks = ['Report and Support', 'How to find us', 'Contact']
-const socialIcons  = [imgFacebook, imgTwitter, imgInstagram, imgYoutube, imgInstagram]
+const socialIcons  = [imgFacebook, imgTwitter, imgInstagram, imgYoutube, imgLinkedIn]
 const accredLogos  = [imgQAA, imgTEF, imgUniYear, imgAthena, imgDailyMail]
-const legalLinks   = ['Privacy Policy', 'Cookie Policy', 'Accessibility', 'Terms of Use', 'Modern Slavery Act']
+const legalLinks   = ['Accessibility', 'Policies', 'Cookies', 'Disclaimer', 'Publication Scheme', 'Modern Slavery Act', 'Privacy']
 
-const colStyle = {
-  borderTop: '2px solid #fce7ff',
-  paddingTop: '16px',
-  display: 'flex', flexDirection: 'column', gap: '12px',
+const iconStyle = { flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)', maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center' }
+
+function Logo() {
+  return (
+    <div style={{ height: 'var(--spacing-logo-height)', width: 'calc(var(--spacing-logo-height) * 3.33)', position: 'relative', flexShrink: 0 }}>
+      {logoVectors.map(([hash, inset]) => (
+        <div key={hash} style={{ position: 'absolute', inset: inset.replace(/_/g, ' ') }}>
+          <img alt="" style={{ position: 'absolute', display: 'block', maxWidth: 'none', width: '100%', height: '100%', filter: 'brightness(0) invert(1)' }} src={`/assets/${hash}.svg`} />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function ColHeading({ children }) {
   return (
-    <p style={{ fontSize: '18px', fontWeight: 600, color: 'white', lineHeight: 1.2, margin: '0 0 4px' }}>
+    <p style={{ fontSize: 'var(--font-size-l)', fontWeight: 600, color: 'var(--type-heading)', lineHeight: 1.2, margin: 0 }}>
       {children}
     </p>
   )
@@ -56,141 +68,160 @@ function ColHeading({ children }) {
 
 function FooterLink({ label }) {
   return (
-    <a
-      href="#"
-      style={{ fontSize: '14px', fontWeight: 400, color: '#5d5d5d', lineHeight: 1.2, textDecoration: 'none', display: 'block' }}
-      onMouseEnter={e => { e.currentTarget.style.textDecoration = 'underline'; e.currentTarget.style.color = 'white' }}
-      onMouseLeave={e => { e.currentTarget.style.textDecoration = 'none'; e.currentTarget.style.color = '#5d5d5d' }}
+    <p
+      style={{ fontSize: 'var(--font-size-s)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.2, margin: 0, cursor: 'pointer' }}
+      onMouseEnter={e => { e.currentTarget.style.textDecoration = 'underline' }}
+      onMouseLeave={e => { e.currentTarget.style.textDecoration = 'none' }}
     >
       {label}
-    </a>
+    </p>
   )
 }
 
-function IconRow({ icon, children }) {
+function IconRow({ icon: src, children }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-      <div style={{ width: '20px', height: '16px', flexShrink: 0, marginTop: '1px' }}>
-        <img alt="" src={icon} style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', filter: 'brightness(0) invert(0.4)' }} />
-      </div>
-      <span style={{ fontSize: '14px', fontWeight: 400, color: '#5d5d5d', lineHeight: 1.2 }}>{children}</span>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--spacing-xs)' }}>
+      <div style={{ ...iconStyle, marginTop: '1px', maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, backgroundColor: 'var(--primary-accent)' }} />
+      <p style={{ fontSize: 'var(--font-size-s)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.2, margin: 0 }}>{children}</p>
     </div>
   )
 }
 
-export default function Footer() {
+const colStyle = {
+  borderTop: 'var(--borders-border-line) solid var(--primary-border)',
+  paddingTop: 'var(--spacing-base)',
+  display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)',
+}
+
+function SocialButton({ src }) {
+  const [btnRef, flairRef] = useShardFlair()
   return (
-    <footer style={{ background: '#0c0c0c' }}>
-      <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 20px' }}>
+    <motion.button
+      ref={btnRef}
+      whileHover="hover"
+      style={{
+        position: 'relative', overflow: 'hidden',
+        width: '40px', height: '40px',
+        background: 'var(--btn-primary-bg)', border: 'none',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        cursor: 'pointer', flexShrink: 0,
+      }}
+    >
+      <ShardFlair flairRef={flairRef} fill />
+      <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+        <motion.div variants={{ hover: { y: '-110%' } }} initial={{ y: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-primary-icon)' }} />
+        <motion.div variants={{ hover: { y: '0%' } }} initial={{ y: '110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }} />
+      </div>
+    </motion.button>
+  )
+}
+
+const Footer = forwardRef(function Footer(_, ref) {
+  return (
+    <footer ref={ref} style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 0, background: 'var(--primary-bg)' }}>
+      <div style={{
+        maxWidth: '1440px', margin: '0 auto',
+        paddingLeft: 'var(--spacing-gutters)', paddingRight: 'var(--spacing-gutters)',
+        paddingTop: 'var(--spacing-xl)', paddingBottom: 'var(--spacing-m)',
+      }}>
 
         {/* Logo + tagline */}
-        <div style={{ paddingTop: '80px', paddingBottom: '64px', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-          <div style={{ height: '32px', width: '107px', position: 'relative', flexShrink: 0 }}>
-            {logoVectors.map(([hash, inset]) => (
-              <div key={hash} style={{ position: 'absolute', inset: inset.replace(/_/g, ' ') }}>
-                <img alt="" style={{ position: 'absolute', display: 'block', maxWidth: 'none', width: '100%', height: '100%', filter: 'brightness(0) invert(1)' }} src={`/assets/${hash}.svg`} />
-              </div>
-            ))}
-          </div>
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.5 }}
-            style={{ fontSize: 'clamp(32px, 5vw, 64px)', fontWeight: 600, lineHeight: 1.1, margin: 0 }}
-          >
-            <span style={{ color: 'white' }}>What starts here,</span>
-            <br />
-            <span style={{ color: '#f8cdb0' }}>does not stop here.</span>
-          </motion.h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-base)', paddingBottom: 'var(--spacing-slice-margin)' }}>
+          <Logo />
+          <ScrambleHeading
+            style={{ fontSize: 'var(--font-size-5xl)', fontWeight: 600, lineHeight: 1, margin: 0 }}
+            segments={[
+              { text: 'What starts here,', color: 'var(--type-heading)' },
+              { text: 'does not stop here.', color: 'var(--primary-accent)', newline: true },
+            ]}
+          />
         </div>
 
-        {/* 4-column links row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style={{ gap: '24px 16px', paddingBottom: '48px' }}>
-
+        {/* Four-column links */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-gutters)', paddingBottom: 'var(--spacing-slice-margin)' }}
+        >
           {/* Contact us */}
-          <div style={colStyle}>
+          <motion.div
+            className="footer-col"
+            variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+            style={colStyle}
+          >
             <ColHeading>Contact us</ColHeading>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
               <IconRow icon={imgMapPin}>
-                <span>Aston University<br />Birmingham<br />B4 7ET<br />UK</span>
+                Aston University<br />Birmingham<br />B4 7ET<br />UK
               </IconRow>
               <IconRow icon={imgMail}>info@email.org.uk</IconRow>
               <IconRow icon={imgPhone}>+44 (0)121 204 3000</IconRow>
             </div>
-          </div>
+          </motion.div>
 
           {/* Quick links */}
-          <div style={colStyle}>
+          <motion.div
+            className="footer-col"
+            variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+            style={colStyle}
+          >
             <ColHeading>Quick links</ColHeading>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
               {quickLinks.map(l => <FooterLink key={l} label={l} />)}
             </div>
-          </div>
+          </motion.div>
 
           {/* Support & contact */}
-          <div style={colStyle}>
+          <motion.div
+            className="footer-col"
+            variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+            style={colStyle}
+          >
             <ColHeading>Support &amp; contact</ColHeading>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
               {supportLinks.map(l => <FooterLink key={l} label={l} />)}
             </div>
-          </div>
+          </motion.div>
 
           {/* Connect with us */}
-          <div style={colStyle}>
+          <motion.div
+            className="footer-col"
+            variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+            style={colStyle}
+          >
             <ColHeading>Connect with us</ColHeading>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {socialIcons.map((icon, i) => (
-                <motion.button
-                  key={i}
-                  whileHover={{ background: '#AD14B7', borderColor: '#AD14B7' }}
-                  transition={{ duration: 0.2 }}
-                  style={{
-                    width: '32px', height: '40px',
-                    background: '#0c0c0c', border: '1px solid #0c0c0c',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    cursor: 'pointer', flexShrink: 0,
-                  }}
-                >
-                  <img alt="" src={icon} style={{ width: '16px', height: '16px', display: 'block', filter: 'brightness(0) invert(1)' }} />
-                </motion.button>
-              ))}
+            <div style={{ display: 'flex', gap: 'var(--spacing-xs)', flexWrap: 'wrap' }}>
+              {socialIcons.map((src, i) => <SocialButton key={i} src={src} />)}
             </div>
-          </div>
-
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* Accreditation logos */}
-        <div style={{
-          borderTop: '2px solid #3d3d3d',
-          paddingTop: '32px', paddingBottom: '32px',
-          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '20px',
-        }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--spacing-base)', paddingBottom: 'var(--spacing-m)' }}>
           {accredLogos.map((src, i) => (
-            i === 0 || i === 1
-              ? <img key={i} alt="" src={src} style={{ height: '48px', width: 'auto', margin: '0 -14px' }} />
-              : <img key={i} alt="" src={src} style={{ height: '48px', width: 'auto', objectFit: 'contain' }} />
+            <img key={i} alt="" src={src} style={{ height: '48px', width: 'auto', objectFit: 'contain' }} />
           ))}
         </div>
 
         {/* Legal bar */}
         <div style={{
-          borderTop: '2px solid #3d3d3d',
-          paddingTop: '24px', paddingBottom: '40px',
-          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px',
+          borderTop: 'var(--borders-border-line) solid var(--primary-border)',
+          paddingTop: 'var(--spacing-m)', paddingBottom: 'var(--spacing-m)',
+          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--spacing-xs)',
         }}>
           {legalLinks.map((link, i) => (
-            <span key={link} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <a
-                href="#"
-                style={{ fontSize: '13px', fontWeight: 400, color: '#efefef', textDecoration: 'none', whiteSpace: 'nowrap' }}
-                onMouseEnter={e => { e.currentTarget.style.textDecoration = 'underline'; e.currentTarget.style.color = 'white' }}
-                onMouseLeave={e => { e.currentTarget.style.textDecoration = 'none'; e.currentTarget.style.color = '#efefef' }}
+            <span key={link} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+              <span
+                style={{ fontSize: 'var(--font-size-xs)', fontWeight: 400, color: 'var(--type-body)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                onMouseEnter={e => { e.currentTarget.style.textDecoration = 'underline' }}
+                onMouseLeave={e => { e.currentTarget.style.textDecoration = 'none' }}
               >
                 {link}
-              </a>
+              </span>
               {i < legalLinks.length - 1 && (
-                <span style={{ color: '#f8cdb0', fontSize: '13px', margin: '0 4px' }}>/</span>
+                <span style={{ color: 'var(--primary-accent)', fontSize: 'var(--font-size-xs)' }}>/</span>
               )}
             </span>
           ))}
@@ -199,4 +230,6 @@ export default function Footer() {
       </div>
     </footer>
   )
-}
+})
+
+export default Footer

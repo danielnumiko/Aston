@@ -1,292 +1,204 @@
-import { useRef, useEffect, useCallback } from 'react'
-import { motion, useInView } from 'framer-motion'
+import { useRef, useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import BrandArrow from './BrandArrow'
+import ScrambleHeading from './ScrambleHeading'
 
-const DownArrow = ({ color = '#c8a54a' }) => (
-  <svg width="48" height="48" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M60 31.1767L56.816 27.8556L32.3625 53.3508V0H32.1389H27.8611H27.6375V53.3508L3.184 27.8556L0 31.1767L27.6485 60H27.8611H32.1389H32.3515L60 31.1767Z" fill={color} />
-  </svg>
-)
+gsap.registerPlugin(ScrollTrigger)
 
-const DOT             = 10.45
-const SVG_W           = 820
-const SVG_H           = 449
-const GOLD            = '#f5c518'
-const GLOW_RADIUS     = 80
-const GLOW_MAX_GROW   = 3
-const RIPPLE_DURATION = 2800   // ms
-const RIPPLE_MAX_R    = 420    // SVG units — covers Birmingham↔Sydney (~394)
-const RIPPLE_BAND     = 18     // half-width of the wave ring
-const RIPPLE_MAX_GROW = 5
-const LERP            = 0.14   // smoothing factor (lower = more lag/ease)
-const CANVAS_PAD      = 80     // SVG units of ghost-dot halo beyond map edges
-const CANVAS_W        = SVG_W + 2 * CANVAS_PAD
-const CANVAS_H        = SVG_H + 2 * CANVAS_PAD
+const imgArrowRight = '/assets/icons/arrow-right.svg'
 
-const GOLD_PINS = [
-  { name: 'San Francisco', x: 92.67,  y: 162.98 },
-  { name: 'New York',      x: 185.23, y: 150.44 },
-  { name: 'São Paulo',     x: 252.2,  y: 288.34 },
-  { name: 'Birmingham',    x: 371.33, y: 125.37 },
-  { name: 'Johannesburg',  x: 450.66, y: 300.88 },
-  { name: 'Mumbai',        x: 583.83, y: 175.51 },
-  { name: 'Shanghai',      x: 663.24, y: 150.44 },
-  { name: 'Tokyo',         x: 703.66, y: 137.9  },
-  { name: 'Sydney',        x: 703.66, y: 337.79 },
-].map(p => ({ ...p, cx: p.x + DOT / 2, cy: p.y + DOT / 2 }))
+const SVG_W = 820
+const SVG_H = 449
+const PIN_S = 10.45
+
+const BASE = 'https://www.aston.ac.uk/international/aston-in-your-country'
+
+const PINS = [
+  { name: 'USA',          x: 132.37, y: 150.44, label: 'United States',  description: 'Exchange partnerships with Pepperdine University and Drexel University, plus a network of US-based Aston alumni.',           url: `${BASE}/americas/usa` },
+  { name: 'Canada',       x: 132.37, y: 112.83, label: 'Canada',         description: 'Exchange partnerships with HEC Montréal, Université Laval and Brock University.',                                              url: `${BASE}/americas/canada` },
+  { name: 'LatAm',        x: 238.96, y: 275.11, label: 'Latin America',  description: 'Student exchange opportunities across the region, including the University of São Paulo and Universidad de Los Andes.',          url: `${BASE}/americas/latin-america` },
+  { name: 'Birmingham',   x: 371.33, y: 125.37, label: 'Birmingham',     description: 'Our home campus in the heart of Birmingham — pioneering career-focused education since 1895.',                                   url: 'https://www.aston.ac.uk' },
+  { name: 'Ukraine',      x: 424.28, y: 112.83, label: 'Ukraine',        description: 'Dedicated support and guidance for students from Ukraine considering or currently studying at Aston.',                           url: `${BASE}/europe/ukraine` },
+  { name: 'UAE',          x: 504.39, y: 175.51, label: 'Middle East',    description: 'A thriving Aston community across the Gulf, with dedicated country pages for UAE, Saudi Arabia, Qatar, Kuwait and more.',       url: `${BASE}/middle-east/uae` },
+  { name: 'Nigeria',      x: 397.71, y: 263.27, label: 'Nigeria',        description: 'One of Aston\'s largest international student communities, with tailored support for Nigerian applicants and students.',         url: `${BASE}/africa/nigeria` },
+  { name: 'Kenya',        x: 463.89, y: 263.27, label: 'Kenya',          description: 'A growing Aston community in East Africa, with support for Kenyan students throughout their application and studies.',           url: `${BASE}/africa/kenya` },
+  { name: 'India',        x: 570.59, y: 175.51, label: 'India',          description: 'Aston\'s largest international student community. Home to the Symbiosis Aston Research Academy (SARA) in Pune.',               url: `${BASE}/south-asia/india` },
+  { name: 'HongKong',     x: 650.01, y: 162.98, label: 'Hong Kong',      description: 'Named exchange partnerships with CUHK, City University and The Hong Kong Polytechnic University.',                             url: `${BASE}/north-east-asia/hong-kong` },
+  { name: 'Vietnam',      x: 636.78, y: 200.59, label: 'Vietnam',        description: 'Exchange partnerships with FPT School of Business and VNUK Danang University.',                                                  url: `${BASE}/south-east-asia/vietnam` },
+  { name: 'Australia',    x: 703.66, y: 337.79, label: 'Australia',      description: 'Exchange and doctoral partnerships with UNSW, QUT, University of South Australia and Deakin University.',                       url: `${BASE}/australia` },
+]
+
+const RECTS = [[185.32,0.0,10.45,10.45],[198.55,0.0,10.45,10.45],[278.68,0.0,10.45,10.45],[291.91,0.0,10.45,10.45],[305.15,0.0,10.45,10.45],[318.39,0.0,10.45,10.45],[158.85,12.54,10.45,10.45],[172.08,12.54,10.45,10.45],[185.32,12.54,10.45,10.45],[198.55,12.54,10.45,10.45],[238.96,12.54,10.45,10.45],[252.2,12.54,10.45,10.45],[265.45,12.54,10.45,10.45],[278.68,12.54,10.45,10.45],[291.91,12.54,10.45,10.45],[305.15,12.54,10.45,10.45],[318.39,12.54,10.45,10.45],[331.63,12.54,10.45,10.45],[172.08,25.07,10.45,10.45],[185.32,25.07,10.45,10.45],[238.96,25.07,10.45,10.45],[252.2,25.07,10.45,10.45],[265.45,25.07,10.45,10.45],[278.68,25.07,10.45,10.45],[291.91,25.07,10.45,10.45],[305.15,25.07,10.45,10.45],[318.39,25.07,10.45,10.45],[265.45,37.61,10.45,10.45],[278.68,37.61,10.45,10.45],[291.91,37.61,10.45,10.45],[305.15,37.61,10.45,10.45],[318.39,37.61,10.45,10.45],[597.06,37.61,10.45,10.45],[610.31,37.61,10.45,10.45],[623.54,37.61,10.45,10.45],[92.67,50.15,10.45,10.45],[105.9,50.15,10.45,10.45],[119.13,50.15,10.45,10.45],[198.55,50.15,10.45,10.45],[265.45,50.15,10.45,10.45],[278.68,50.15,10.45,10.45],[291.91,50.15,10.45,10.45],[305.15,50.15,10.45,10.45],[318.39,50.15,10.45,10.45],[570.59,50.15,10.45,10.45],[583.83,50.15,10.45,10.45],[597.06,50.15,10.45,10.45],[610.31,50.15,10.45,10.45],[623.54,50.15,10.45,10.45],[636.78,50.15,10.45,10.45],[650.01,50.15,10.45,10.45],[663.26,50.15,10.45,10.45],[39.72,62.68,10.45,10.45],[66.18,62.68,10.45,10.45],[79.42,62.68,10.45,10.45],[158.85,62.68,10.45,10.45],[198.55,62.68,10.45,10.45],[265.45,62.68,10.45,10.45],[278.68,62.68,10.45,10.45],[291.91,62.68,10.45,10.45],[305.15,62.68,10.45,10.45],[424.28,62.68,10.45,10.45],[450.76,62.68,10.45,10.45],[517.64,62.68,10.45,10.45],[544.11,62.68,10.45,10.45],[557.36,62.68,10.45,10.45],[570.59,62.68,10.45,10.45],[583.83,62.68,10.45,10.45],[597.06,62.68,10.45,10.45],[610.31,62.68,10.45,10.45],[623.54,62.68,10.45,10.45],[636.78,62.68,10.45,10.45],[650.01,62.68,10.45,10.45],[663.26,62.68,10.45,10.45],[676.49,62.68,10.45,10.45],[716.89,62.68,10.45,10.45],[730.14,62.68,10.45,10.45],[756.61,62.68,10.45,10.45],[769.84,62.68,10.45,10.45],[66.18,75.22,10.45,10.45],[79.42,75.22,10.45,10.45],[92.67,75.22,10.45,10.45],[105.9,75.22,10.45,10.45],[119.13,75.22,10.45,10.45],[132.37,75.22,10.45,10.45],[491.17,75.22,10.45,10.45],[517.64,75.22,10.45,10.45],[530.88,75.22,10.45,10.45],[544.11,75.22,10.45,10.45],[557.36,75.22,10.45,10.45],[570.59,75.22,10.45,10.45],[583.83,75.22,10.45,10.45],[597.06,75.22,10.45,10.45],[623.54,75.22,10.45,10.45],[636.78,75.22,10.45,10.45],[650.01,75.22,10.45,10.45],[783.09,75.22,10.45,10.45],[796.32,75.22,10.45,10.45],[809.56,75.22,10.45,10.45],[39.72,87.76,10.45,10.45],[66.18,87.76,10.45,10.45],[79.42,87.76,10.45,10.45],[92.67,87.76,10.45,10.45],[105.9,87.76,10.45,10.45],[119.13,87.76,10.45,10.45],[132.37,87.76,10.45,10.45],[145.61,87.76,10.45,10.45],[158.85,87.76,10.45,10.45],[265.45,87.76,10.45,10.45],[397.81,87.76,10.45,10.45],[411.05,87.76,10.45,10.45],[517.64,87.76,10.45,10.45],[530.88,87.76,10.45,10.45],[544.11,87.76,10.45,10.45],[557.36,87.76,10.45,10.45],[570.59,87.76,10.45,10.45],[583.83,87.76,10.45,10.45],[597.06,87.76,10.45,10.45],[610.31,87.76,10.45,10.45],[623.54,87.76,10.45,10.45],[636.78,87.76,10.45,10.45],[650.01,87.76,10.45,10.45],[663.26,87.76,10.45,10.45],[676.49,87.76,10.45,10.45],[756.61,87.76,10.45,10.45],[769.84,87.76,10.45,10.45],[783.09,87.76,10.45,10.45],[66.18,100.29,10.45,10.45],[79.42,100.29,10.45,10.45],[92.67,100.29,10.45,10.45],[105.9,100.29,10.45,10.45],[119.13,100.29,10.45,10.45],[132.37,100.29,10.45,10.45],[397.81,100.29,10.45,10.45],[450.76,100.29,10.45,10.45],[517.64,100.29,10.45,10.45],[530.88,100.29,10.45,10.45],[544.11,100.29,10.45,10.45],[557.36,100.29,10.45,10.45],[570.59,100.29,10.45,10.45],[583.83,100.29,10.45,10.45],[597.06,100.29,10.45,10.45],[610.31,100.29,10.45,10.45],[623.54,100.29,10.45,10.45],[636.78,100.29,10.45,10.45],[650.01,100.29,10.45,10.45],[79.42,112.83,10.45,10.45],[92.67,112.83,10.45,10.45],[105.9,112.83,10.45,10.45],[119.13,112.83,10.45,10.45],[132.37,112.83,10.45,10.45],[517.64,112.83,10.45,10.45],[530.88,112.83,10.45,10.45],[544.11,112.83,10.45,10.45],[557.36,112.83,10.45,10.45],[570.59,112.83,10.45,10.45],[583.83,112.83,10.45,10.45],[597.06,112.83,10.45,10.45],[610.31,112.83,10.45,10.45],[623.54,112.83,10.45,10.45],[636.78,112.83,10.45,10.45],[79.42,125.37,10.45,10.45],[92.67,125.37,10.45,10.45],[105.9,125.37,10.45,10.45],[119.13,125.37,10.45,10.45],[132.37,125.37,10.45,10.45],[145.61,125.37,10.45,10.45],[158.85,125.37,10.45,10.45],[198.55,125.37,10.45,10.45],[238.96,125.37,10.45,10.45],[358.1,125.37,10.45,10.45],[371.33,125.37,10.45,10.45],[397.81,125.37,10.45,10.45],[517.64,125.37,10.45,10.45],[530.88,125.37,10.45,10.45],[544.11,125.37,10.45,10.45],[557.36,125.37,10.45,10.45],[570.59,125.37,10.45,10.45],[583.83,125.37,10.45,10.45],[597.06,125.37,10.45,10.45],[610.31,125.37,10.45,10.45],[623.54,125.37,10.45,10.45],[636.78,125.37,10.45,10.45],[650.01,125.37,10.45,10.45],[92.67,137.9,10.45,10.45],[105.9,137.9,10.45,10.45],[119.13,137.9,10.45,10.45],[132.37,137.9,10.45,10.45],[384.58,137.9,10.45,10.45],[530.88,137.9,10.45,10.45],[544.11,137.9,10.45,10.45],[557.36,137.9,10.45,10.45],[570.59,137.9,10.45,10.45],[583.83,137.9,10.45,10.45],[636.78,137.9,10.45,10.45],[92.67,150.44,10.45,10.45],[105.9,150.44,10.45,10.45],[119.13,150.44,10.45,10.45],[132.37,150.44,10.45,10.45],[384.58,150.44,10.45,10.45],[544.11,150.44,10.45,10.45],[557.36,150.44,10.45,10.45],[570.59,150.44,10.45,10.45],[583.83,150.44,10.45,10.45],[597.06,150.44,10.45,10.45],[610.31,150.44,10.45,10.45],[623.54,150.44,10.45,10.45],[636.78,150.44,10.45,10.45],[92.67,162.98,10.45,10.45],[105.9,162.98,10.45,10.45],[119.13,162.98,10.45,10.45],[132.37,162.98,10.45,10.45],[358.1,162.98,10.45,10.45],[371.33,162.98,10.45,10.45],[530.88,162.98,10.45,10.45],[544.11,162.98,10.45,10.45],[557.36,162.98,10.45,10.45],[570.59,162.98,10.45,10.45],[583.83,162.98,10.45,10.45],[597.06,162.98,10.45,10.45],[636.78,162.98,10.45,10.45],[92.67,175.51,10.45,10.45],[105.9,175.51,10.45,10.45],[119.13,175.51,10.45,10.45],[132.37,175.51,10.45,10.45],[530.88,175.51,10.45,10.45],[544.11,175.51,10.45,10.45],[557.36,175.51,10.45,10.45],[570.59,175.51,10.45,10.45],[583.83,175.51,10.45,10.45],[610.31,175.51,10.45,10.45],[623.54,175.51,10.45,10.45],[636.78,175.51,10.45,10.45],[119.13,200.59,10.45,10.45],[132.37,200.59,10.45,10.45],[358.1,200.59,10.45,10.45],[371.33,200.59,10.45,10.45],[544.11,200.59,10.45,10.45],[557.36,200.59,10.45,10.45],[570.59,200.59,10.45,10.45],[583.83,200.59,10.45,10.45],[597.06,200.59,10.45,10.45],[132.37,213.12,10.45,10.45],[344.86,213.12,10.45,10.45],[358.1,213.12,10.45,10.45],[371.33,213.12,10.45,10.45],[544.11,213.12,10.45,10.45],[557.36,213.12,10.45,10.45],[570.59,213.12,10.45,10.45],[358.1,225.66,10.45,10.45],[371.33,225.66,10.45,10.45],[344.86,238.2,10.45,10.45],[358.1,238.2,10.45,10.45],[371.33,238.2,10.45,10.45],[450.76,238.2,10.45,10.45],[424.29,250.04,10.45,10.45],[464.0,250.04,10.45,10.45],[358.1,263.27,10.45,10.45],[371.33,263.27,10.45,10.45],[450.76,337.79,10.45,10.45],[676.49,350.33,10.45,10.45],[211.78,0.0,10.46,10.54],[225.02,12.54,10.46,10.54],[225.02,25.07,10.46,10.54],[252.2,37.61,10.46,10.54],[517.63,37.61,10.46,10.54],[172.07,50.15,10.46,10.54],[185.32,50.15,10.46,10.54],[252.2,50.15,10.46,10.54],[504.39,50.15,10.46,10.54],[676.48,50.15,10.46,10.54],[-0.01,62.68,10.46,10.54],[13.23,62.68,10.46,10.54],[26.47,62.68,10.46,10.54],[211.78,62.68,10.46,10.54],[437.51,62.68,10.46,10.54],[703.66,62.68,10.46,10.54],[743.36,62.68,10.46,10.54],[-0.01,75.22,10.46,10.54],[13.23,75.22,10.46,10.54],[26.47,75.22,10.46,10.54],[39.7,75.22,10.46,10.54],[52.94,75.22,10.46,10.54],[158.83,75.22,10.46,10.54],[211.78,75.22,10.46,10.54],[225.02,75.22,10.46,10.54],[265.43,75.22,10.46,10.54],[278.67,75.22,10.46,10.54],[411.05,75.22,10.46,10.54],[424.28,75.22,10.46,10.54],[437.51,75.22,10.46,10.54],[477.93,75.22,10.46,10.54],[504.39,75.22,10.46,10.54],[610.29,75.22,10.46,10.54],[663.24,75.22,10.46,10.54],[676.48,75.22,10.46,10.54],[690.41,75.22,10.46,10.54],[703.66,75.22,10.46,10.54],[716.89,75.22,10.46,10.54],[730.12,75.22,10.46,10.54],[743.36,75.22,10.46,10.54],[756.59,75.22,10.46,10.54],[769.84,75.22,10.46,10.54],[-0.01,87.76,10.46,10.54],[437.51,87.76,10.46,10.54],[463.98,87.76,10.46,10.54],[491.16,87.76,10.46,10.54],[504.39,87.76,10.46,10.54],[690.41,87.76,10.46,10.54],[703.66,87.76,10.46,10.54],[716.89,87.76,10.46,10.54],[730.12,87.76,10.46,10.54],[743.36,87.76,10.46,10.54],[-0.01,100.29,10.46,10.54],[411.05,100.29,10.46,10.54],[463.98,100.29,10.46,10.54],[477.93,100.29,10.46,10.54],[491.16,100.29,10.46,10.54],[504.39,100.29,10.46,10.54],[663.24,100.29,10.46,10.54],[676.48,100.29,10.46,10.54],[703.66,100.29,10.46,10.54],[-0.01,112.83,10.46,10.54],[437.51,112.83,10.46,10.54],[477.93,112.83,10.46,10.54],[491.16,112.83,10.46,10.54],[504.39,112.83,10.46,10.54],[650.01,112.83,10.46,10.54],[663.24,112.83,10.46,10.54],[676.48,112.83,10.46,10.54],[756.59,112.83,10.46,10.54],[411.05,125.37,10.46,10.54],[424.28,125.37,10.46,10.54],[437.51,125.37,10.46,10.54],[463.98,125.37,10.46,10.54],[477.93,125.37,10.46,10.54],[491.16,125.37,10.46,10.54],[504.39,125.37,10.46,10.54],[663.24,125.37,10.46,10.54],[676.48,125.37,10.46,10.54],[690.41,125.37,10.46,10.54],[703.66,125.37,10.46,10.54],[397.8,137.9,10.46,10.54],[411.05,137.9,10.46,10.54],[424.28,137.9,10.46,10.54],[437.51,137.9,10.46,10.54],[450.75,137.9,10.46,10.54],[463.98,137.9,10.46,10.54],[491.16,137.9,10.46,10.54],[504.39,137.9,10.46,10.54],[517.63,137.9,10.46,10.54],[597.06,137.9,10.46,10.54],[610.29,137.9,10.46,10.54],[623.53,137.9,10.46,10.54],[650.01,137.9,10.46,10.54],[663.24,137.9,10.46,10.54],[676.48,137.9,10.46,10.54],[690.41,137.9,10.46,10.54],[703.66,137.9,10.46,10.54],[397.8,150.44,10.46,10.54],[411.05,150.44,10.46,10.54],[424.28,150.44,10.46,10.54],[437.51,150.44,10.46,10.54],[463.98,150.44,10.46,10.54],[477.93,150.44,10.46,10.54],[491.16,150.44,10.46,10.54],[504.39,150.44,10.46,10.54],[517.63,150.44,10.46,10.54],[530.88,150.44,10.46,10.54],[650.01,150.44,10.46,10.54],[663.24,150.44,10.46,10.54],[676.48,150.44,10.46,10.54],[690.41,150.44,10.46,10.54],[411.05,162.98,10.46,10.54],[424.28,162.98,10.46,10.54],[450.75,162.98,10.46,10.54],[463.98,162.98,10.46,10.54],[477.93,162.98,10.46,10.54],[491.16,162.98,10.46,10.54],[504.39,162.98,10.46,10.54],[517.63,162.98,10.46,10.54],[610.29,162.98,10.46,10.54],[623.53,162.98,10.46,10.54],[650.01,162.98,10.46,10.54],[663.24,162.98,10.46,10.54],[676.48,162.98,10.46,10.54],[450.75,175.51,10.46,10.54],[463.98,175.51,10.46,10.54],[477.93,175.51,10.46,10.54],[491.16,175.51,10.46,10.54],[504.39,175.51,10.46,10.54],[517.63,175.51,10.46,10.54],[597.06,175.51,10.46,10.54],[650.01,175.51,10.46,10.54],[676.48,175.51,10.46,10.54],[703.66,175.51,10.46,10.54],[132.37,188.05,10.46,10.54],[384.56,188.05,10.46,10.54],[397.8,188.05,10.46,10.54],[463.98,188.05,10.46,10.54],[477.93,188.05,10.46,10.54],[491.16,188.05,10.46,10.54],[504.39,188.05,10.46,10.54],[517.63,188.05,10.46,10.54],[530.88,188.05,10.46,10.54],[544.11,188.05,10.46,10.54],[636.76,188.05,10.46,10.54],[650.01,188.05,10.46,10.54],[384.56,200.59,10.46,10.54],[397.8,200.59,10.46,10.54],[411.05,200.59,10.46,10.54],[424.28,200.59,10.46,10.54],[437.51,200.59,10.46,10.54],[450.75,200.59,10.46,10.54],[463.98,200.59,10.46,10.54],[477.93,200.59,10.46,10.54],[491.16,200.59,10.46,10.54],[504.39,200.59,10.46,10.54],[517.63,200.59,10.46,10.54],[530.88,200.59,10.46,10.54],[610.29,200.59,10.46,10.54],[623.53,200.59,10.46,10.54],[636.76,200.59,10.46,10.54],[650.01,200.59,10.46,10.54],[384.56,213.12,10.46,10.54],[397.8,213.12,10.46,10.54],[411.05,213.12,10.46,10.54],[424.28,213.12,10.46,10.54],[437.51,213.12,10.46,10.54],[477.93,213.12,10.46,10.54],[491.16,213.12,10.46,10.54],[583.83,213.12,10.46,10.54],[597.06,213.12,10.46,10.54],[610.29,213.12,10.46,10.54],[623.53,213.12,10.46,10.54],[636.76,213.12,10.46,10.54],[650.01,213.12,10.46,10.54],[344.85,225.66,10.46,10.54],[384.56,225.66,10.46,10.54],[397.8,225.66,10.46,10.54],[411.05,225.66,10.46,10.54],[424.28,225.66,10.46,10.54],[437.51,225.66,10.46,10.54],[477.93,225.66,10.46,10.54],[491.16,225.66,10.46,10.54],[504.39,225.66,10.46,10.54],[544.11,225.66,10.46,10.54],[557.34,225.66,10.46,10.54],[623.53,225.66,10.46,10.54],[384.56,238.2,10.46,10.54],[397.8,238.2,10.46,10.54],[411.05,238.2,10.46,10.54],[424.28,238.2,10.46,10.54],[437.51,238.2,10.46,10.54],[463.98,238.2,10.46,10.54],[491.16,238.2,10.46,10.54],[557.34,238.2,10.46,10.54],[610.29,238.2,10.46,10.54],[623.53,238.2,10.46,10.54],[198.55,263.27,10.46,10.54],[211.78,263.27,10.46,10.54],[225.02,263.27,10.46,10.54],[716.89,300.88,10.46,10.54],[411.06,312.63,10.46,10.54],[424.29,312.63,10.46,10.54],[437.53,312.63,10.46,10.54],[450.76,312.63,10.46,10.54],[464.0,312.63,10.46,10.54],[411.06,337.7,10.46,10.54],[424.29,337.7,10.46,10.54],[437.53,337.7,10.46,10.54],[663.26,337.7,10.46,10.54],[676.49,337.7,10.46,10.54],[690.42,337.7,10.46,10.54],[424.29,350.24,10.46,10.54],[437.53,350.24,10.46,10.54],[663.26,350.24,10.46,10.54],[716.9,350.24,10.46,10.54],[730.14,350.24,10.46,10.54],[238.98,350.25,10.46,10.53],[265.45,350.25,10.46,10.53],[424.29,362.76,10.46,10.54],[437.53,362.76,10.46,10.54],[650.02,362.76,10.46,10.54],[663.26,362.76,10.46,10.54],[676.49,362.76,10.46,10.54],[703.67,362.78,10.46,10.54],[716.9,362.78,10.46,10.54],[730.14,362.78,10.46,10.54],[424.29,375.3,10.46,10.54],[437.53,375.3,10.46,10.54],[663.26,375.3,10.46,10.54],[703.67,375.31,10.46,10.54],[716.9,375.31,10.46,10.54],[730.14,375.31,10.46,10.54],[716.9,387.85,10.46,10.54],[145.51,75.22,10.55,10.45],[13.23,87.76,10.55,10.45],[26.47,87.76,10.55,10.45],[52.94,87.76,10.55,10.45],[211.69,87.76,10.55,10.45],[13.23,100.29,10.55,10.45],[145.51,100.29,10.55,10.45],[198.46,100.29,10.55,10.45],[145.51,112.83,10.55,10.45],[158.74,112.83,10.55,10.45],[198.46,112.83,10.55,10.45],[211.69,112.83,10.55,10.45],[224.93,112.83,10.55,10.45],[171.98,125.37,10.55,10.45],[211.69,125.37,10.55,10.45],[224.93,125.37,10.55,10.45],[145.51,137.9,10.55,10.45],[158.74,137.9,10.55,10.45],[171.98,137.9,10.55,10.45],[185.23,137.9,10.55,10.45],[198.46,137.9,10.55,10.45],[211.69,137.9,10.55,10.45],[145.51,150.44,10.55,10.45],[158.74,150.44,10.55,10.45],[171.98,150.44,10.55,10.45],[185.23,150.44,10.55,10.45],[198.46,150.44,10.55,10.45],[211.69,150.44,10.55,10.45],[224.93,150.44,10.55,10.45],[145.51,162.98,10.55,10.45],[158.74,162.98,10.55,10.45],[171.98,162.98,10.55,10.45],[185.23,162.98,10.55,10.45],[198.46,162.98,10.55,10.45],[145.51,175.51,10.55,10.45],[158.74,175.51,10.55,10.45],[171.98,175.51,10.55,10.45],[185.23,175.51,10.55,10.45],[105.89,188.05,10.55,10.45],[145.51,188.05,10.55,10.45],[185.23,188.05,10.55,10.45],[145.51,200.59,10.55,10.45],[158.74,238.2,10.55,10.45],[384.47,263.27,10.55,10.45],[397.71,263.27,10.55,10.45],[410.96,263.27,10.55,10.45],[424.19,263.27,10.55,10.45],[437.42,263.27,10.55,10.45],[450.66,263.27,10.55,10.45],[463.89,263.27,10.55,10.45],[477.93,263.27,10.55,10.45],[491.16,263.27,10.55,10.45],[198.46,300.88,10.55,10.45],[211.69,300.88,10.55,10.45],[224.93,300.88,10.55,10.45],[238.96,300.88,10.55,10.45],[252.2,300.88,10.55,10.45],[265.43,300.88,10.55,10.45],[278.67,300.88,10.55,10.45],[410.96,300.88,10.55,10.45],[424.19,300.88,10.55,10.45],[437.42,300.88,10.55,10.45],[450.66,300.88,10.55,10.45],[463.89,300.88,10.55,10.45],[198.47,312.72,10.55,10.45],[211.71,312.72,10.55,10.45],[224.94,312.72,10.55,10.45],[238.98,312.72,10.55,10.45],[252.21,312.72,10.55,10.45],[265.45,312.72,10.55,10.45],[278.68,312.72,10.55,10.45],[211.71,337.79,10.55,10.45],[224.94,337.79,10.55,10.45],[252.21,337.79,10.55,10.45],[265.45,337.79,10.55,10.45],[278.68,337.79,10.55,10.45],[252.21,350.33,10.55,10.45],[224.94,362.85,10.55,10.45],[238.98,362.87,10.55,10.45],[252.21,362.87,10.55,10.45],[211.71,375.39,10.55,10.45],[224.94,375.39,10.55,10.45],[252.21,375.4,10.55,10.45],[211.71,387.92,10.55,10.45],[224.94,387.92,10.55,10.45],[211.71,400.46,10.55,10.45],[224.94,400.46,10.55,10.45],[211.71,413.0,10.55,10.45],[211.71,425.53,10.55,10.45],[211.71,438.07,10.55,10.45],[689.89,62.68,10.97,10.59],[450.64,75.21,10.57,10.46],[451.07,87.76,10.14,10.45],[477.93,87.76,9.75,10.45],[689.72,100.29,11.14,10.45],[450.64,112.82,10.57,10.46],[464.3,112.83,10.14,10.45],[690.42,112.83,9.75,10.45],[450.72,125.37,10.49,10.45],[477.94,137.9,10.49,10.45],[450.64,150.43,10.57,10.46],[119.12,188.05,10.46,10.55],[158.83,188.05,10.46,10.55],[172.07,188.05,10.46,10.55],[371.33,188.05,10.46,10.14],[557.34,188.05,10.46,10.55],[570.58,188.05,10.46,10.55],[583.83,188.05,10.46,10.55],[597.06,188.05,10.46,10.35],[610.16,188.05,10.59,10.48],[623.53,188.05,10.46,10.55],[450.72,213.12,10.49,10.45],[450.64,225.65,10.57,10.46],[132.37,225.66,10.46,10.55],[570.58,225.66,10.46,10.55],[610.29,225.66,10.46,10.55],[450.86,250.04,10.35,10.45],[171.99,250.12,10.54,10.38],[623.45,250.12,10.54,10.38],[557.27,250.22,10.53,10.26],[344.77,250.34,10.55,10.14],[358.11,250.34,10.54,10.14],[371.25,250.34,10.55,10.14],[384.58,250.34,10.54,10.14],[411.06,250.34,10.54,10.14],[397.81,250.73,10.45,9.75],[437.53,250.73,10.45,9.75],[225.44,274.95,10.04,11.3],[398.15,274.96,10.11,11.3],[198.97,275.01,10.04,11.24],[477.91,275.02,10.58,11.23],[424.36,275.02,10.38,11.23],[437.51,275.1,10.46,10.84],[450.63,275.1,10.58,11.16],[212.11,275.11,10.14,10.85],[238.96,275.11,10.15,11.14],[252.2,275.11,10.62,11.14],[411.05,275.11,10.46,10.45],[464.3,275.11,10.14,11.14],[610.41,275.4,10.04,10.54],[650.11,275.4,10.36,10.85],[198.55,288.34,10.45,9.75],[211.8,288.34,10.45,9.75],[225.03,288.34,10.45,9.75],[238.96,288.34,10.45,9.75],[252.2,288.34,10.45,9.75],[411.05,288.34,10.45,9.75],[424.28,288.34,10.45,9.75],[437.53,288.34,10.45,9.75],[450.66,288.34,10.54,9.75],[464.0,288.34,10.45,9.75],[663.26,288.34,10.45,9.75],[703.66,300.88,10.56,10.45],[211.8,325.94,10.45,9.75],[225.03,325.94,10.45,9.75],[238.96,325.94,10.45,9.75],[252.2,325.94,10.45,9.75],[265.45,325.94,10.45,9.75],[278.68,325.94,10.45,9.75],[411.05,325.94,10.45,9.75],[424.28,325.94,10.45,9.75],[437.53,325.94,10.45,9.75],[450.76,325.94,10.45,9.75],[464.0,325.94,10.45,9.75],[491.17,325.94,10.45,9.75],[690.42,325.94,10.45,9.75],[238.98,337.79,10.46,10.45],[703.66,337.79,10.46,10.45],[716.89,337.79,10.46,10.45],[689.91,350.23,10.96,10.56],[224.9,350.33,10.58,10.45],[450.72,350.33,10.49,10.45],[650.01,350.33,10.46,10.45],[703.66,350.62,10.46,10.15],[211.8,362.85,10.45,10.46],[690.42,362.85,10.45,10.46],[92.67,162.98,10.45,10.45],[185.23,150.44,10.45,10.45],[252.2,288.34,10.45,10.45],[371.33,125.37,10.45,10.45],[450.66,300.88,10.45,10.45],[583.83,175.51,10.45,10.45],[663.24,150.44,10.45,10.45],[703.66,137.9,10.45,10.45],[703.66,337.79,10.45,10.45]]
 
 export default function GlobalPartners() {
-  const mapRef        = useRef(null)
-  const canvasRef     = useRef(null)
-  const dotsRef       = useRef([])
-  const ghostDotsRef  = useRef([])
-  const mouseRef      = useRef({ x: -500, y: -500 })  // raw target
-  const mouseSmoothRef = useRef({ x: -500, y: -500 }) // lerped display position
-  const rippleRef     = useRef([])     // [{ cx, cy, startTime, triggered: Set }]
-  const firedPinsRef  = useRef(new Set())
-  const hoveredPinRef = useRef(null)
-  const isHoveringRef = useRef(false)
-  const animFrameRef  = useRef(null)
-  const inView        = useInView(mapRef, { once: true, amount: 0.3 })
+  const svgRef       = useRef(null)
+  const activePinElRef = useRef(null)
+  const [activePin, setActivePin] = useState(null)
 
-  // Parse purple dot positions once
   useEffect(() => {
-    fetch('/assets/world-map.svg')
-      .then(r => r.text())
-      .then(text => {
-        const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
-        const realDots = Array.from(doc.querySelectorAll('rect[fill="#7a1280"]')).map(r => ({
-          x: parseFloat(r.getAttribute('x')),
-          y: parseFloat(r.getAttribute('y')),
-          w: parseFloat(r.getAttribute('width')),
-          h: parseFloat(r.getAttribute('height')),
-        }))
-        dotsRef.current = realDots
-
-        // Build ghost grid: same pitch as real dots, covering full SVG, ocean cells only
-        const STEP_X = 13.23, STEP_Y = 12.54, DOT_S = 10.45
-        const realSet = new Set(realDots.map(d => `${Math.round(d.x / STEP_X)},${Math.round(d.y / STEP_Y)}`))
-        const ghosts = []
-        const colMin = -Math.ceil(CANVAS_PAD / STEP_X)
-        const colMax = Math.ceil((SVG_W + CANVAS_PAD) / STEP_X)
-        const rowMin = -Math.ceil(CANVAS_PAD / STEP_Y)
-        const rowMax = Math.ceil((SVG_H + CANVAS_PAD) / STEP_Y)
-        for (let col = colMin; col <= colMax; col++) {
-          for (let row = rowMin; row <= rowMax; row++) {
-            if (realSet.has(`${col},${row}`)) continue
-            ghosts.push({ x: col * STEP_X, y: row * STEP_Y, w: DOT_S, h: DOT_S })
-          }
-        }
-        ghostDotsRef.current = ghosts
-      })
+    if (!svgRef.current) return
+    const blocks = svgRef.current.querySelectorAll('.map-block')
+    const pins   = svgRef.current.querySelectorAll('.map-pin')
+    gsap.set(blocks, { opacity: 0 })
+    gsap.set(pins,   { opacity: 0 })
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: svgRef.current, start: 'top 80%', once: true },
+    })
+    tl.to(blocks, { opacity: 1, duration: 0.2, stagger: { each: 0.0012, from: 'random' } })
+      .to(pins,   { opacity: 1, duration: 0.5, stagger: 0.1 })
+    return () => { tl.kill(); ScrollTrigger.getAll().forEach(t => t.vars.trigger === svgRef.current && t.kill()) }
   }, [])
 
-  // Core render — called every RAF frame while loop is active
-  const render = useCallback(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const ctx = canvas.getContext('2d')
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
-    ctx.save()
-    ctx.translate(CANVAS_PAD, CANVAS_PAD)
-    ctx.fillStyle = GOLD
-
-    // Lerp smooth position toward raw target each frame
-    const target = mouseRef.current
-    const smooth = mouseSmoothRef.current
-    smooth.x += (target.x - smooth.x) * LERP
-    smooth.y += (target.y - smooth.y) * LERP
-    const { x: mx, y: my } = smooth
-
-    const now = Date.now()
-
-    // Drop expired ripples, keep active ones
-    rippleRef.current = rippleRef.current.filter(r => (now - r.startTime) < RIPPLE_DURATION)
-    const active = rippleRef.current
-
-    // Chain reaction: Birmingham ripples out to all, any ripple can trigger Birmingham
-    for (const ripple of active) {
-      const rRadius = ((now - ripple.startTime) / RIPPLE_DURATION) * RIPPLE_MAX_R
-      for (const pin of GOLD_PINS) {
-        if (ripple.triggered.has(pin.name)) continue
-        // Only a direct-hover Birmingham ripple spreads outward; any ripple can trigger Birmingham once
-        const canTrigger = (ripple.sourcePin === 'Birmingham' && ripple.canChain !== false) || pin.name === 'Birmingham'
-        if (!canTrigger) continue
-        const dist = Math.sqrt((pin.cx - ripple.cx) ** 2 + (pin.cy - ripple.cy) ** 2)
-        if (dist > 0 && Math.abs(dist - rRadius) < RIPPLE_BAND && !firedPinsRef.current.has(pin.name)) {
-          ripple.triggered.add(pin.name)
-          firedPinsRef.current.add(pin.name)
-          // Chain-triggered Birmingham fires at full strength; all other chain pins stay subtle
-          const intensity = pin.name === 'Birmingham' ? 1 : 0.35
-          active.push({ cx: pin.cx, cy: pin.cy, startTime: now, triggered: new Set([pin.name]), sourcePin: pin.name, intensity, canChain: false })
-        }
-      }
+  function closePin() {
+    if (activePinElRef.current) {
+      gsap.killTweensOf(activePinElRef.current)
+      gsap.to(activePinElRef.current, { scale: 1, duration: 0.2, ease: 'power2.out' })
+      activePinElRef.current = null
     }
+    setActivePin(null)
+  }
 
-    for (const { x, y, w, h } of dotsRef.current) {
-      const cx = x + w / 2
-      const cy = y + h / 2
-
-      // Mouse-proximity glow
-      const mouseDist = Math.sqrt((cx - mx) ** 2 + (cy - my) ** 2)
-      const glowT     = mouseDist < GLOW_RADIUS ? 1 - mouseDist / GLOW_RADIUS : 0
-      const glowAlpha = glowT * glowT
-      const glowGrow  = glowT * GLOW_MAX_GROW
-
-      // Accumulate ripple effects across all active ripples
-      let rippleAlpha = 0
-      let rippleGrow  = 0
-      for (const ripple of active) {
-        const rProgress  = Math.min(1, (now - ripple.startTime) / RIPPLE_DURATION)
-        const rRadius    = rProgress * RIPPLE_MAX_R
-        const rStrength  = 1 - rProgress
-        const rDist      = Math.sqrt((cx - ripple.cx) ** 2 + (cy - ripple.cy) ** 2)
-        const distToWave = Math.abs(rDist - rRadius)
-        if (distToWave < RIPPLE_BAND) {
-          const bump      = (1 + Math.cos(Math.PI * distToWave / RIPPLE_BAND)) / 2
-          const intensity = ripple.intensity ?? 1
-          rippleAlpha = Math.max(rippleAlpha, bump * rStrength * 0.9 * intensity)
-          rippleGrow += bump * rStrength * RIPPLE_MAX_GROW * intensity
-        }
-      }
-
-      const alpha = Math.min(1, Math.max(glowAlpha, rippleAlpha))
-      const grow  = glowGrow + rippleGrow
-
-      if (alpha > 0.01) {
-        ctx.globalAlpha = alpha
-        ctx.fillRect(x - grow / 2, y - grow / 2, w + grow, h + grow)
-      }
-    }
-
-    // Ghost dots — ocean grid cells, ripple only (no mouse glow)
-    if (active.length > 0) {
-      for (const { x, y, w, h } of ghostDotsRef.current) {
-        const cx = x + w / 2
-        const cy = y + h / 2
-        let rippleAlpha = 0
-        let rippleGrow  = 0
-        for (const ripple of active) {
-          const rProgress  = Math.min(1, (now - ripple.startTime) / RIPPLE_DURATION)
-          const rRadius    = rProgress * RIPPLE_MAX_R
-          const rStrength  = 1 - rProgress
-          const rDist      = Math.sqrt((cx - ripple.cx) ** 2 + (cy - ripple.cy) ** 2)
-          const distToWave = Math.abs(rDist - rRadius)
-          if (distToWave < RIPPLE_BAND) {
-            const bump      = (1 + Math.cos(Math.PI * distToWave / RIPPLE_BAND)) / 2
-            const intensity = ripple.intensity ?? 1
-            rippleAlpha = Math.max(rippleAlpha, bump * rStrength * 0.9 * intensity)
-            rippleGrow += bump * rStrength * RIPPLE_MAX_GROW * intensity
-          }
-        }
-        if (rippleAlpha > 0.01) {
-          ctx.globalAlpha = rippleAlpha
-          ctx.fillRect(x - rippleGrow / 2, y - rippleGrow / 2, w + rippleGrow, h + rippleGrow)
-        }
-      }
-    }
-
-    ctx.globalAlpha = 1
-    ctx.restore()
-
-    // Keep looping while hovering, any ripple active, or smooth position still settling
-    const settling = Math.abs(smooth.x - target.x) > 0.5 || Math.abs(smooth.y - target.y) > 0.5
-    if (isHoveringRef.current || active.length > 0 || settling) {
-      animFrameRef.current = requestAnimationFrame(render)
-    } else {
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
-      animFrameRef.current = null
-    }
-  }, [])
-
-  const startLoop = useCallback(() => {
-    if (!animFrameRef.current) {
-      animFrameRef.current = requestAnimationFrame(render)
-    }
-  }, [render])
-
-  const handleMouseMove = useCallback(e => {
-    const rect = mapRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const svgX = ((e.clientX - rect.left) / rect.width)  * SVG_W
-    const svgY = ((e.clientY - rect.top)  / rect.height) * SVG_H
-
-    mouseRef.current      = { x: svgX, y: svgY }
-    isHoveringRef.current = true
-    startLoop()
-
-    // Check if entering a new gold pin
-    let hit = null
-    for (const pin of GOLD_PINS) {
-      if (Math.sqrt((svgX - pin.cx) ** 2 + (svgY - pin.cy) ** 2) < 12) {
-        hit = pin; break
-      }
-    }
-    if (hit && hit.name !== hoveredPinRef.current) {
-      firedPinsRef.current = new Set([hit.name])
-      rippleRef.current = [{ cx: hit.cx, cy: hit.cy, startTime: Date.now(), triggered: new Set([hit.name]), sourcePin: hit.name }]
-    }
-    hoveredPinRef.current = hit ? hit.name : null
-  }, [startLoop])
-
-  const handleMouseLeave = useCallback(() => {
-    isHoveringRef.current = false
-    hoveredPinRef.current = null
-    mouseRef.current      = { x: -500, y: -500 }
-    // loop self-terminates next frame if no ripple is active
-  }, [])
+  useEffect(() => {
+    if (!activePin) return
+    function onOutsideClick(e) { if (!e.target.closest('.map-pin')) closePin() }
+    window.addEventListener('click', onOutsideClick)
+    return () => window.removeEventListener('click', onOutsideClick)
+  }, [activePin])
 
   return (
-    <section style={{ background: '#610064', overflow: 'hidden' }}>
-      <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '80px 20px 80px', textAlign: 'center' }}>
+    <section data-theme="purple" style={{ background: 'var(--secondary-bg)', overflow: 'hidden' }}>
+      <div style={{
+        maxWidth: '1440px', margin: '0 auto',
+        paddingLeft: 'var(--spacing-gutters)', paddingRight: 'var(--spacing-gutters)',
+        paddingTop: 'var(--spacing-slice-margin)', paddingBottom: 'var(--spacing-slice-margin)',
+      }}>
 
+        {/* Slice heading */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.1 }}
           transition={{ duration: 0.4 }}
-          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', paddingBottom: '60px' }}
+          style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            gap: 'var(--spacing-m)',
+            paddingBottom: 'var(--spacing-heading-gap)',
+            textAlign: 'center',
+            maxWidth: 'var(--spacing-column-layouts-12-12-6-6)', width: '100%', margin: '0 auto',
+          }}
         >
-          <DownArrow />
-          <h2 style={{ fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: 600, color: 'white', lineHeight: 1, margin: 0 }}>
+          <BrandArrow />
+          <ScrambleHeading style={{ fontSize: 'var(--font-size-6xl)', fontWeight: 600, color: 'var(--type-heading)', lineHeight: 1, margin: 0 }}>
             Our Global partners
-          </h2>
-          <p style={{ fontSize: '16px', fontWeight: 400, color: 'rgba(255,255,255,0.8)', lineHeight: 1.2, margin: 0, maxWidth: '480px' }}>
+          </ScrambleHeading>
+          <p style={{ fontSize: 'var(--font-size-base)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.2, margin: 0 }}>
             We work with partners across the globe to create opportunities and drive innovation
           </p>
         </motion.div>
 
-        <motion.div
-          ref={mapRef}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: inView ? 1 : 0 }}
-          transition={{ duration: 0.8 }}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          style={{ display: 'inline-block', position: 'relative', width: '100%', maxWidth: '820px', cursor: 'crosshair', overflow: 'visible' }}
-        >
-          <img
-            src="/assets/world-map.svg"
-            alt="Global partners map"
-            style={{ width: '100%', height: 'auto', display: 'block' }}
-          />
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_W}
-            height={CANVAS_H}
-            style={{
-              position: 'absolute',
-              left: `${-CANVAS_PAD / SVG_W * 100}%`,
-              top: `${-CANVAS_PAD / SVG_H * 100}%`,
-              width: `${CANVAS_W / SVG_W * 100}%`,
-              height: `${CANVAS_H / SVG_H * 100}%`,
-              pointerEvents: 'none',
-              // Fade left/right edges so ripples dissolve rather than getting hard-clipped
-              WebkitMaskImage: 'linear-gradient(to right, transparent, black 8.5%, black 91.5%, transparent)',
-              maskImage: 'linear-gradient(to right, transparent, black 8.5%, black 91.5%, transparent)',
-            }}
-          />
-        </motion.div>
+        {/* Map */}
+        <div style={{ position: 'relative', width: '100%', maxWidth: '820px', margin: '0 auto' }}>
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+            style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
+          >
+            {RECTS.map(([x, y, w, h], i) => (
+              <rect key={i} className="map-block" x={x} y={y} width={w} height={h} fill="var(--primary-bg)" />
+            ))}
+            {PINS.map(({ name, x, y, label, description, url }) => {
+              const cx = x + PIN_S / 2
+              const cy = y + PIN_S / 2
+              return (
+                <g
+                  key={name}
+                  className="map-pin"
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={e => { const el = e.currentTarget; gsap.killTweensOf(el); gsap.to(el, { scale: 1.8, svgOrigin: `${cx} ${cy}`, duration: 0.2, ease: 'power2.out' }) }}
+                  onMouseLeave={e => { if (activePin?.name === name) return; const el = e.currentTarget; gsap.killTweensOf(el); gsap.to(el, { scale: 1, svgOrigin: `${cx} ${cy}`, duration: 0.2, ease: 'power2.out' }) }}
+                  onClick={e => {
+                    e.stopPropagation()
+                    const el = e.currentTarget
+                    if (activePin?.name === name) { closePin(); return }
+                    if (activePinElRef.current && activePinElRef.current !== el) {
+                      gsap.killTweensOf(activePinElRef.current)
+                      gsap.to(activePinElRef.current, { scale: 1, duration: 0.2, ease: 'power2.out' })
+                    }
+                    gsap.killTweensOf(el)
+                    gsap.to(el, { scale: 1.8, svgOrigin: `${cx} ${cy}`, duration: 0.2, ease: 'power2.out' })
+                    activePinElRef.current = el
+                    setActivePin({ name, x, y, label, description, url })
+                  }}
+                >
+                  <rect x={x} y={y} width={PIN_S} height={PIN_S} fill="var(--primary-accent)" />
+                </g>
+              )
+            })}
+          </svg>
+
+          {/* Tooltip */}
+          <AnimatePresence>
+            {activePin && (
+              <motion.div
+                key={activePin.name}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                style={{
+                  position: 'absolute',
+                  left: `${(activePin.x + PIN_S / 2) / SVG_W * 100}%`,
+                  top: `${activePin.y / SVG_H * 100}%`,
+                  transform: activePin.x / SVG_W > 0.6
+                    ? 'translate(-100%, calc(-100% - 10px))'
+                    : 'translateY(calc(-100% - 10px))',
+                  background: 'var(--primary-bg)',
+                  padding: 'var(--spacing-m)',
+                  width: '220px',
+                  zIndex: 10,
+                  pointerEvents: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--spacing-xs)', marginBottom: '6px' }}>
+                  <p style={{ fontSize: 'var(--font-size-s)', fontWeight: 600, color: 'var(--type-heading)', margin: 0 }}>
+                    {activePin.label}
+                  </p>
+                  <button
+                    onClick={e => { e.stopPropagation(); closePin() }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, flexShrink: 0, lineHeight: 1, color: 'var(--type-body)', fontSize: '16px', pointerEvents: 'auto' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.4, margin: '0 0 10px' }}>
+                  {activePin.description}
+                </p>
+                <motion.a
+                  href={activePin.url}
+                  whileHover="hover"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)', fontSize: 'var(--font-size-xs)', fontWeight: 500, color: 'var(--primary-accent)', textDecoration: 'none', pointerEvents: 'auto' }}
+                >
+                  Learn more
+                  <div style={{ position: 'relative', overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+                    <motion.div
+                      variants={{ hover: { x: '110%' } }}
+                      transition={{ duration: 0.25, ease: 'easeInOut' }}
+                      style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--primary-accent)' }}
+                    />
+                    <motion.div
+                      variants={{ hover: { x: '0%' } }}
+                      initial={{ x: '-110%' }}
+                      transition={{ duration: 0.25, ease: 'easeInOut' }}
+                      style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--primary-accent)' }}
+                    />
+                  </div>
+                </motion.a>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
       </div>
     </section>

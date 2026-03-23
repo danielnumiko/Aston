@@ -1,7 +1,10 @@
-import { useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useRef, useState, useEffect } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
+import { useShardFlair, ShardFlair } from '../hooks/useShardFlair'
 
-const imgArrowRight = '/assets/1d5d0759e081bc483aad6933508bac1e162836e6.svg'
+const imgArrowRight = '/assets/icons/arrow-right.svg'
+
+const iconStyle = { flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)', maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center' }
 
 const PauseIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="white">
@@ -16,38 +19,82 @@ const PlayIcon = () => (
 )
 
 export default function CtaSlice() {
-  const videoRef = useRef(null)
+  const videoRef   = useRef(null)
+  const sectionRef = useRef(null)
+  const [btnRef, flairRef] = useShardFlair()
+  const [pauseMobileBtnRef, pauseMobileFlairRef]   = useShardFlair()
+  const [pauseDesktopBtnRef, pauseDesktopFlairRef] = useShardFlair()
   const [paused, setPaused] = useState(false)
+  const pausedRef  = useRef(false)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const video   = videoRef.current
+    if (!section || !video) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { if (!pausedRef.current) video.play() }
+      else { video.pause() }
+    }, { threshold: 0.1 })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
+
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] })
+  const videoY = useTransform(scrollYProgress, [0, 1], [-150, 150])
 
   function togglePause() {
     const v = videoRef.current
     if (!v) return
-    if (paused) { v.play(); setPaused(false) } else { v.pause(); setPaused(true) }
+    if (paused) { v.play(); setPaused(false); pausedRef.current = false }
+    else { v.pause(); setPaused(true); pausedRef.current = true }
   }
 
+  const pauseBtn = (style, pBtnRef, pFlairRef) => (
+    <motion.button
+      ref={pBtnRef}
+      onClick={togglePause}
+      whileHover="hover"
+      variants={{ hover: { background: 'var(--btn-primary-hover-bg)' } }}
+      transition={{ duration: 0.2 }}
+      style={{
+        position: 'relative', overflow: 'hidden',
+        background: 'rgba(0,0,0,0.5)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        cursor: 'pointer', border: 'none', flexShrink: 0,
+        ...style,
+      }}
+    >
+      <ShardFlair flairRef={pFlairRef} fill />
+      <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', width: '16px', height: '16px', flexShrink: 0 }}>
+        <motion.div variants={{ hover: { y: '-110%' } }} initial={{ y: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {paused ? <PlayIcon /> : <PauseIcon />}
+        </motion.div>
+        <motion.div variants={{ hover: { y: '0%' } }} initial={{ y: '110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {paused ? <PlayIcon /> : <PauseIcon />}
+        </motion.div>
+      </div>
+    </motion.button>
+  )
+
   return (
-    <section style={{
-      position: 'relative', width: '100%', overflow: 'hidden',
-      background: '#111',
-      display: 'flex', alignItems: 'flex-end',
-      paddingTop: '160px', paddingBottom: '48px', padding: '160px 16px 48px',
-    }}>
+    <section ref={sectionRef} className="cta-section">
 
-      {/* Full-bleed video background */}
-      <video
-        ref={videoRef}
-        autoPlay muted loop playsInline
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-      >
-        <source src="/assets/cta-video.mp4" type="video/mp4" />
-      </video>
+      {/* Video — aspect-ratio container on mobile, absolute full-bleed on desktop */}
+      <div className="cta-video-wrap">
+        <motion.video
+          ref={videoRef} autoPlay muted loop playsInline
+          style={{ position: 'absolute', left: 0, right: 0, top: -150, width: '100%', height: 'calc(100% + 300px)', objectFit: 'cover', y: videoY }}
+        >
+          <source src="/assets/cta-video.mp4" type="video/mp4" />
+        </motion.video>
+        {/* Pause button inside video — mobile only */}
+        <div className="cta-pause-mobile">
+          {pauseBtn({ width: '40px', height: '32px' }, pauseMobileBtnRef, pauseMobileFlairRef)}
+        </div>
+      </div>
 
-      {/* Content row — constrained to 1440px, card left, pause button right */}
-      <div style={{
-        position: 'relative', zIndex: 1,
-        maxWidth: '1440px', margin: '0 auto', width: '100%',
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
-      }}>
+      {/* Content row */}
+      <div className="cta-inner">
 
         {/* Card */}
         <motion.div
@@ -55,74 +102,73 @@ export default function CtaSlice() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
+          className="col-12-12-4-4"
           style={{
-            background: '#0c0c0c',
-            padding: '32px',
-            width: '288px',
+            background: 'var(--primary-bg)',
+            padding: 'var(--spacing-l)',
             flexShrink: 0,
-            display: 'flex', flexDirection: 'column', gap: '24px',
+            display: 'flex', flexDirection: 'column', gap: 'var(--spacing-m)',
           }}
         >
-          {/* Meta + heading + body */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-base)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
               {/* Meta tag */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <div style={{ width: '16px', height: '8px', background: '#27e0ac', flexShrink: 0 }} />
-                <span style={{ fontSize: '13px', fontWeight: 500, color: 'white', letterSpacing: '0.65px', textTransform: 'uppercase' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)' }}>
+                <div style={{ width: '16px', height: '8px', background: 'var(--teaser-meta)', flexShrink: 0 }} />
+                <span style={{ fontSize: 'var(--font-size-2xs)', fontWeight: 500, color: 'var(--type-meta-headings)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                   Research
                 </span>
               </div>
               {/* Heading */}
-              <p style={{ fontSize: 'clamp(18px, 2.5vw, 23px)', fontWeight: 600, color: 'white', lineHeight: 1.2, margin: 0 }}>
+              <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 600, color: 'var(--type-heading)', lineHeight: 1.2, margin: 0 }}>
                 Rewrite what's possible
               </p>
             </div>
             {/* Body */}
-            <p style={{ fontSize: '13px', fontWeight: 400, color: '#efefef', lineHeight: 1.2, margin: 0 }}>
+            <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.2, margin: 0 }}>
               What does it feel like to find your purpose? Yazan found his — and it started at Aston.
             </p>
           </div>
 
           {/* CTA button */}
           <motion.button
+            ref={btnRef}
             whileHover="hover"
-            transition={{ duration: 0.2 }}
-            variants={{ hover: { background: '#AD14B7', borderColor: '#AD14B7' } }}
             style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
-              height: '48px', padding: '0 16px',
-              background: 'white', border: '2px solid white',
-              cursor: 'pointer', overflow: 'hidden', flexShrink: 0,
+              position: 'relative', overflow: 'hidden',
+              display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)',
+              padding: 'var(--spacing-base)',
+              background: 'var(--btn-primary-bg)', border: 'none',
+              cursor: 'pointer', flexShrink: 0,
             }}
           >
-            <motion.span variants={{ hover: { color: 'white' } }} style={{ fontSize: '14px', fontWeight: 500, color: '#0c0c0c', whiteSpace: 'nowrap' }}>
+            <ShardFlair flairRef={flairRef} />
+            <motion.span
+              variants={{ hover: { color: 'white' } }}
+              style={{ position: 'relative', zIndex: 1, flex: 1, fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-primary-text)', textAlign: 'left', whiteSpace: 'nowrap' }}
+            >
               Watch Yazan's story
             </motion.span>
-            <div style={{ width: '16px', height: '16px', position: 'relative', flexShrink: 0 }}>
-              <div style={{ position: 'absolute', inset: '20.83% 8.33%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ width: '14px', height: '20px', transform: 'rotate(90deg)' }}>
-                  <motion.img variants={{ hover: { filter: 'brightness(0) invert(1)' } }} alt="" style={{ width: '100%', height: '100%', display: 'block' }} src={imgArrowRight} />
-                </div>
-              </div>
+            <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+              <motion.div
+                variants={{ hidden: { x: 0 }, visible: { x: 0 }, hover: { x: '110%' } }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-primary-icon)' }}
+              />
+              <motion.div
+                variants={{ hidden: { x: '-110%' }, visible: { x: '-110%' }, hover: { x: '0%' } }}
+                initial={{ x: '-110%' }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }}
+              />
             </div>
           </motion.button>
         </motion.div>
 
-        {/* Pause button */}
-        <motion.button
-          onClick={togglePause}
-          whileHover={{ background: '#AD14B7' }}
-          transition={{ duration: 0.2 }}
-          style={{
-            width: '50px', height: '50px',
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', flexShrink: 0, border: 'none',
-          }}
-        >
-          {paused ? <PlayIcon /> : <PauseIcon />}
-        </motion.button>
+        {/* Pause button — desktop only, sits at end of content row */}
+        <div className="cta-pause-desktop">
+          {pauseBtn({ width: '50px', height: '50px' }, pauseDesktopBtnRef, pauseDesktopFlairRef)}
+        </div>
 
       </div>
     </section>

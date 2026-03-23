@@ -1,9 +1,13 @@
-import { useState, useRef, useLayoutEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useRef, useLayoutEffect, useEffect } from 'react'
+import { motion, useMotionValue, animate } from 'framer-motion'
+import ScrambleHeading from './ScrambleHeading'
+import { useShardFlair, ShardFlair } from '../hooks/useShardFlair'
 
-const imgChevronRight = '/assets/7c91b6783f8635687c5e25b894f37c0c64ce3363.svg'
-const imgChevronLeft  = '/assets/0ce8a5633f6d86f6eb4d84dc95f8c186eb22648a.svg'
-const imgArrowRight   = '/assets/4b686ab5bb5a59bcaabaf438dd56564b7bb97bc2.svg'
+const imgChevronRight = '/assets/icons/chevron-right.svg'
+const imgChevronLeft  = '/assets/icons/chevron-left.svg'
+const imgArrowRight   = '/assets/icons/arrow-right.svg'
+
+const iconStyle = { flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)', maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center' }
 
 const events = [
   {
@@ -54,40 +58,16 @@ const events = [
     type: 'Careers Event',
     location: 'Sports Hall, Aston University',
   },
-  {
-    img: '/assets/72f0d3514373c9a3b11ee3e43f8eb01f5700df90.png',
-    date: 'Saturday 2 May 2026',
-    heading: 'Healthcare Innovation Summit 2026',
-    time: '09:00 – 17:00',
-    type: 'Conference',
-    location: 'Aston Business School',
-  },
-  {
-    img: '/assets/b69ae82c7e91f776de3256686e5ba177df7e4874.png',
-    date: 'Thursday 14 May 2026',
-    heading: 'Postgraduate Research Open Evening',
-    time: '17:00 – 20:00',
-    type: 'Information Event',
-    location: 'Engineering & Applied Science Building',
-  },
-  {
-    img: '/assets/8c4e84c2ced8e4a0b2cb845e2536b781a106bca2.png',
-    date: 'Saturday 6 June 2026',
-    heading: 'Postgraduate Open Day — Summer 2026',
-    time: '09:00 – 15:00',
-    type: 'Open Day',
-    location: 'Aston University Campus, Birmingham',
-  },
 ]
 
-const GAP = 16
-const VISIBLE = 3
+const GAP_DESKTOP = 22
+const GAP_MOBILE  = 16
 
 function TagPip({ label }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-      <div style={{ width: '4px', alignSelf: 'stretch', background: '#27e0ac', flexShrink: 0 }} />
-      <span style={{ fontSize: '13px', fontWeight: 500, color: '#0c0c0c', letterSpacing: '0.65px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)' }}>
+      <motion.div variants={{ hover: { background: 'var(--primary-accent)' } }} style={{ width: '4px', height: '0.8em', background: 'var(--teaser-meta)', flexShrink: 0 }} />
+      <span style={{ fontSize: 'var(--font-size-2xs)', fontWeight: 500, color: 'var(--type-teaser-headings)', letterSpacing: '0.1em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
         {label}
       </span>
     </div>
@@ -98,31 +78,58 @@ function EventCard({ event }) {
   return (
     <motion.div
       whileHover="hover"
-      style={{ display: 'flex', flexDirection: 'column', gap: '16px', cursor: 'pointer', background: 'white', height: '100%' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-base)', cursor: 'pointer', height: '100%' }}
     >
       <div style={{ aspectRatio: '400 / 225', overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
         <motion.img
           alt=""
           src={event.img}
+          draggable={false}
           variants={{ hover: { scale: 1.05 } }}
           transition={{ duration: 0.4 }}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 17%' }}
         />
+        <motion.button
+          initial={{ clipPath: 'polygon(100% 0%, 100% 100%, 100% 100%)', scale: 0.5 }}
+          variants={{ hover: { clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', scale: 1 } }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            position: 'absolute', bottom: 'var(--spacing-xs)', right: 'var(--spacing-xs)',
+            width: '48px', height: '48px',
+            background: 'var(--primary-accent)', border: 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer', overflow: 'hidden', flexShrink: 0,
+          }}
+        >
+          <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+            <motion.div
+              variants={{ hover: { x: '110%' } }}
+              initial={{ x: 0 }}
+              transition={{ duration: 0.25, ease: 'easeInOut', delay: 0.25 }}
+              style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }}
+            />
+            <motion.div
+              variants={{ hover: { x: '0%' } }}
+              initial={{ x: '-110%' }}
+              transition={{ duration: 0.25, ease: 'easeInOut', delay: 0.25 }}
+              style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }}
+            /></div>
+        </motion.button>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <div style={{ width: '16px', height: '8px', background: '#27e0ac', flexShrink: 0 }} />
-          <span style={{ fontSize: '13px', fontWeight: 500, color: '#0c0c0c', letterSpacing: '0.65px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)', paddingRight: 'var(--spacing-base)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)' }}>
+          <motion.div variants={{ hover: { background: 'var(--primary-accent)' } }} style={{ width: '16px', height: '8px', background: 'var(--teaser-meta)', flexShrink: 0 }} />
+          <span style={{ fontSize: 'var(--font-size-2xs)', fontWeight: 500, color: 'var(--type-teaser-headings)', letterSpacing: '0.1em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
             {event.date}
           </span>
         </div>
         <motion.p
-          variants={{ hover: { color: '#6B0FCC', textDecoration: 'underline' } }}
-          style={{ fontSize: 'clamp(15px, 1.6vw, 18px)', fontWeight: 600, color: '#0c0c0c', lineHeight: 1.2, margin: 0 }}
+          variants={{ hover: { textDecoration: 'underline', textDecorationColor: 'var(--primary-accent)' } }}
+          style={{ fontSize: 'var(--font-size-l)', fontWeight: 600, color: 'var(--type-teaser-headings)', lineHeight: 1.2, margin: 0 }}
         >
           {event.heading}
         </motion.p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-xs)' }}>
           <TagPip label={event.time} />
           <TagPip label={event.type} />
           <TagPip label={event.location} />
@@ -136,7 +143,14 @@ export default function EventsSlice() {
   const [index, setIndex] = useState(0)
   const [containerWidth, setContainerWidth] = useState(0)
   const containerRef = useRef(null)
+  const [allBtnRef, allFlairRef]   = useShardFlair()
+  const [prevBtnRef, prevFlairRef] = useShardFlair()
+  const [nextBtnRef, nextFlairRef] = useShardFlair()
+
+  const VISIBLE  = containerWidth >= 1280 ? 3 : containerWidth >= 768 ? 2 : 1
+  const GAP      = containerWidth >= 768 ? GAP_DESKTOP : GAP_MOBILE
   const maxIndex = events.length - VISIBLE
+  const safeIndex = Math.min(index, maxIndex)
 
   useLayoutEffect(() => {
     const el = containerRef.current
@@ -149,14 +163,24 @@ export default function EventsSlice() {
   }, [])
 
   const cardWidth = containerWidth > 0 ? (containerWidth - GAP * (VISIBLE - 1)) / VISIBLE : 0
-  const trackX = -(index * (cardWidth + GAP))
+  const trackX    = -(safeIndex * (cardWidth + GAP))
+  const x         = useMotionValue(0)
 
-  function prev() { if (index > 0) setIndex(i => i - 1) }
-  function next() { if (index < maxIndex) setIndex(i => i + 1) }
+  useEffect(() => {
+    const ctrl = animate(x, trackX, { duration: 0.45, ease: [0.25, 0.1, 0.25, 1] })
+    return ctrl.stop
+  }, [trackX])
+
+  function prev() { if (safeIndex > 0) setIndex(i => i - 1) }
+  function next() { if (safeIndex < maxIndex) setIndex(i => i + 1) }
 
   return (
-    <section style={{ background: 'white' }}>
-      <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 20px 80px' }}>
+    <section data-theme="white" style={{ background: 'var(--primary-bg)', overflow: 'hidden' }}>
+      <div style={{
+        maxWidth: '1440px', margin: '0 auto',
+        paddingLeft: 'var(--spacing-gutters)', paddingRight: 'var(--spacing-gutters)',
+        paddingBottom: 'var(--spacing-slice-margin)',
+      }}>
 
         {/* Slice heading */}
         <motion.div
@@ -165,49 +189,64 @@ export default function EventsSlice() {
           viewport={{ once: true, amount: 0.1 }}
           transition={{ duration: 0.4 }}
           style={{
-            borderTop: '2px solid #fce8d8',
-            paddingTop: '80px', paddingBottom: '48px',
+            paddingTop: 'var(--spacing-slice-margin)',
+            paddingBottom: 'var(--spacing-heading-gap)',
             display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
-            gap: '24px', flexWrap: 'wrap',
+            gap: 'var(--spacing-m)', flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '480px' }}>
-            <h2 style={{ fontSize: 'clamp(28px, 4vw, 48px)', fontWeight: 600, color: '#0c0c0c', lineHeight: 1.1, margin: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-m)' }}>
+            <ScrambleHeading style={{ fontSize: 'var(--font-size-4xl)', fontWeight: 600, color: 'var(--type-heading)', lineHeight: 1.1, margin: 0 }}>
               Upcoming events
-            </h2>
-            <p style={{ fontSize: '16px', fontWeight: 400, color: '#7c7c7c', lineHeight: 1.2, margin: 0 }}>
+            </ScrambleHeading>
+            <p style={{ fontSize: 'var(--font-size-base)', fontWeight: 400, color: 'var(--type-body)', lineHeight: 1.2, margin: 0, maxWidth: 'var(--spacing-column-layouts-12-12-4-4)' }}>
               Dive into our calendar of world-class summits and exclusive showcases where ambition meets future-shaping innovation.
             </p>
           </div>
           <motion.button
-            whileHover={{ background: '#AD14B7', borderColor: '#AD14B7' }}
-            transition={{ duration: 0.2 }}
+            ref={allBtnRef}
+            whileHover="hover"
             style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
-              height: '48px', padding: '0 16px', flexShrink: 0,
-              background: '#0c0c0c', border: '2px solid #0c0c0c', cursor: 'pointer',
+              position: 'relative', overflow: 'hidden',
+              display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)',
+              padding: 'var(--spacing-base)', flexShrink: 0,
+              background: 'var(--btn-primary-bg)', border: 'none',
+              cursor: 'pointer',
             }}
           >
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'white', whiteSpace: 'nowrap' }}>See all events</span>
-            <div style={{ width: '16px', height: '16px', position: 'relative', flexShrink: 0 }}>
-              <div style={{ position: 'absolute', inset: '20.83% 8.33%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ width: '14px', height: '20px', transform: 'rotate(90deg)' }}>
-                  <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgArrowRight} />
-                </div>
-              </div>
+            <ShardFlair flairRef={allFlairRef} />
+            <span style={{ position: 'relative', zIndex: 1, fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-primary-text)', whiteSpace: 'nowrap' }}>See all events</span>
+            <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+              <motion.div
+                variants={{ hidden: { x: 0 }, visible: { x: 0 }, hover: { x: '110%' } }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-primary-icon)' }}
+              />
+              <motion.div
+                variants={{ hidden: { x: '-110%' }, visible: { x: '-110%' }, hover: { x: '0%' } }}
+                initial={{ x: '-110%' }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                style={{ position: 'absolute', inset: 0, maskImage: `url(${imgArrowRight})`, WebkitMaskImage: `url(${imgArrowRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }}
+              />
             </div>
           </motion.button>
         </motion.div>
 
         {/* Sliding track */}
-        <div ref={containerRef} style={{ overflow: 'hidden' }}>
+        <div ref={containerRef} style={{ cursor: 'grab' }}>
           <motion.div
-            animate={{ x: trackX }}
-            transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
-            style={{ display: 'flex', gap: `${GAP}px` }}
+            drag="x"
+            dragConstraints={{ left: -(maxIndex * (cardWidth + GAP)), right: 0 }}
+            dragElastic={0.05}
+            dragMomentum={false}
+            onDragEnd={(_, info) => {
+              if (info.velocity.x < -200 || info.offset.x < -(cardWidth / 3)) next()
+              else if (info.velocity.x > 200 || info.offset.x > cardWidth / 3) prev()
+            }}
+            style={{ x, display: 'flex', gap: `${GAP}px`, userSelect: 'none' }}
           >
             {events.map((event, i) => (
-              <div key={i} style={{ flex: `0 0 ${cardWidth}px`, minWidth: 0 }}>
+              <div key={i} style={{ flex: `0 0 ${cardWidth}px`, minWidth: 0, opacity: i < safeIndex || i === safeIndex + VISIBLE ? 0.2 : 1, transition: 'opacity 0.3s ease' }}>
                 <EventCard event={event} />
               </div>
             ))}
@@ -216,20 +255,20 @@ export default function EventsSlice() {
 
         {/* Carousel controls */}
         <div style={{
-          borderTop: '2px solid #fce8d8',
-          marginTop: '24px', paddingTop: '24px',
+          borderTop: 'var(--borders-border-line) solid var(--primary-border)',
+          marginTop: 'var(--spacing-m)', paddingTop: 'var(--spacing-m)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           {/* Dots */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-2xs)' }}>
             {Array.from({ length: maxIndex + 1 }).map((_, i) => (
               <div
                 key={i}
                 onClick={() => setIndex(i)}
                 style={{
                   height: '4px',
-                  width: i === index ? '32px' : '4px',
-                  background: '#0c0c0c',
+                  width: i === safeIndex ? '32px' : '4px',
+                  background: 'var(--type-heading)',
                   cursor: 'pointer',
                   transition: 'width 0.3s ease',
                   flexShrink: 0,
@@ -239,49 +278,45 @@ export default function EventsSlice() {
           </div>
 
           {/* Prev / Next */}
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: 'var(--spacing-xs)' }}>
             <motion.button
+              ref={prevBtnRef}
               onClick={prev}
-              disabled={index === 0}
-              whileHover={index === 0 ? {} : { background: '#AD14B7', borderColor: '#AD14B7' }}
-              transition={{ duration: 0.2 }}
+              disabled={safeIndex === 0}
+              whileHover="hover"
               style={{
+                position: 'relative', overflow: 'hidden',
                 width: '48px', height: '48px',
-                background: '#0c0c0c', border: '2px solid #0c0c0c',
+                background: 'var(--btn-primary-bg)', border: 'none',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: index === 0 ? 'not-allowed' : 'pointer',
-                opacity: index === 0 ? 0.3 : 1,
-                overflow: 'hidden',
+                cursor: safeIndex === 0 ? 'not-allowed' : 'pointer',
+                opacity: safeIndex === 0 ? 0.3 : 1,
               }}
             >
-              <div style={{ width: '16px', height: '16px', position: 'relative' }}>
-                <div style={{ position: 'absolute', inset: '7.86% 25.47% 8.8%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ width: '11.775px', height: '20px', transform: 'rotate(180deg)' }}>
-                    <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgChevronLeft} />
-                  </div>
-                </div>
+              <ShardFlair flairRef={prevFlairRef} fill />
+              <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+                <motion.div variants={{ hover: { x: '-110%' } }} initial={{ x: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgChevronLeft})`, WebkitMaskImage: `url(${imgChevronLeft})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-primary-icon)' }} />
+                <motion.div variants={{ hover: { x: '0%' } }} initial={{ x: '110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgChevronLeft})`, WebkitMaskImage: `url(${imgChevronLeft})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }} />
               </div>
             </motion.button>
             <motion.button
+              ref={nextBtnRef}
               onClick={next}
-              disabled={index >= maxIndex}
-              whileHover={index >= maxIndex ? {} : { background: '#AD14B7', borderColor: '#AD14B7' }}
-              transition={{ duration: 0.2 }}
+              disabled={safeIndex >= maxIndex}
+              whileHover="hover"
               style={{
+                position: 'relative', overflow: 'hidden',
                 width: '48px', height: '48px',
-                background: '#0c0c0c', border: '2px solid #0c0c0c',
+                background: 'var(--btn-primary-bg)', border: 'none',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: index >= maxIndex ? 'not-allowed' : 'pointer',
-                opacity: index >= maxIndex ? 0.3 : 1,
-                overflow: 'hidden',
+                cursor: safeIndex >= maxIndex ? 'not-allowed' : 'pointer',
+                opacity: safeIndex >= maxIndex ? 0.3 : 1,
               }}
             >
-              <div style={{ width: '16px', height: '16px', position: 'relative' }}>
-                <div style={{ position: 'absolute', inset: '7.86% 25.47% 8.8%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ width: '11.775px', height: '20px' }}>
-                    <img alt="" style={{ width: '100%', height: '100%', display: 'block', filter: 'brightness(0) invert(1)' }} src={imgChevronRight} />
-                  </div>
-                </div>
+              <ShardFlair flairRef={nextFlairRef} fill />
+              <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
+                <motion.div variants={{ hover: { x: '110%' } }} initial={{ x: 0 }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgChevronRight})`, WebkitMaskImage: `url(${imgChevronRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: 'var(--btn-primary-icon)' }} />
+                <motion.div variants={{ hover: { x: '0%' } }} initial={{ x: '-110%' }} transition={{ duration: 0.25, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 0, maskImage: `url(${imgChevronRight})`, WebkitMaskImage: `url(${imgChevronRight})`, maskRepeat: 'no-repeat', maskSize: '100% 100%', maskPosition: 'center', backgroundColor: '#ffffff' }} />
               </div>
             </motion.button>
           </div>
