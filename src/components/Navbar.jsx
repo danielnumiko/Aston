@@ -121,7 +121,7 @@ export default function Navbar() {
               }} />
             </div>
             <span style={{ position: 'relative', zIndex: 1, fontSize: 'var(--font-size-s)', fontWeight: 500, color: 'var(--btn-secondary-text)', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
-              Pre-register for clearing
+              Research impact (REF 2029)
             </span>
             <div style={{ position: 'relative', zIndex: 1, overflow: 'hidden', flexShrink: 0, width: 'var(--spacing-base)', height: 'var(--spacing-base)' }}>
               <motion.div
